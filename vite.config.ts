@@ -1835,6 +1835,37 @@ const htmlAliasPlugin = (): Plugin => ({
         `</div></div>`
       );
     };
+    // GUEST-SM-LCP-1127: /guest-simple-mobile.html renders DynamicCarrier (same component + carrier as /s1.html) but its shell has an
+    // empty #root (GUEST-CLS-1029), so nothing paints until React mounts. Reuse the /s1.html carrier shell with the guest H1/intro that
+    // App.tsx passes as seoH1Override/seoIntroOverride, minus the s1-only answer block. Speed only: every visible string is already on the
+    // hydrated page. Any mismatch returns null = today's exact output.
+    const GUEST_SM_H1 = "Simple Mobile Guest Payment — No Login Needed";
+    const GUEST_SM_INTRO = "Pay your Simple Mobile bill as a guest online. Enter your phone number, pick a 30-day plan, and check out securely. No login needed. Your payment is applied to your line after checkout.";
+    const guestSimpleShell = (): string | null => {
+      try {
+        const app = fs.readFileSync(path.resolve(__dirname, "src/App.tsx"), "utf-8");
+        if (!app.includes(`seoH1Override="${GUEST_SM_H1}"`) || !app.includes(`seoIntroOverride="${GUEST_SM_INTRO}"`)) {
+          console.warn("[GUEST-SM-LCP-1127] App.tsx guest H1/intro changed, keeping empty #root");
+          return null;
+        }
+        const base = carrierFirstScreen("s1.html");
+        if (!base) return null;
+        const H1_RE = /<h1 class="text-xl md:text-2xl font-extrabold">[^<]*<\/h1>/g;
+        const SUB_RE = /<p class="text-sm opacity-90 mt-1">[^<]*<\/p>/g;
+        const BLOCK_RE = /<section class="max-w-3xl mx-auto px-4 sm:px-6 py-8" data-simple-static="1">[\s\S]*?<\/section>/g;
+        const n = (re: RegExp) => (base.match(re) || []).length;
+        if (n(H1_RE) !== 1 || n(SUB_RE) !== 1 || n(BLOCK_RE) !== 1) {
+          console.warn("[GUEST-SM-LCP-1127] s1 shell shape changed, keeping empty #root");
+          return null;
+        }
+        return base
+          .replace(H1_RE, () => `<h1 class="text-xl md:text-2xl font-extrabold">${escAttr(GUEST_SM_H1)}</h1>`)
+          .replace(SUB_RE, () => `<p class="text-sm opacity-90 mt-1">${escAttr(GUEST_SM_INTRO)}</p>`)
+          .replace(BLOCK_RE, "");
+      } catch {
+        return null;
+      }
+    };
     // LCP-ADS-1007: home page (/) first screen = Home.tsx nav + green headline bar; the rest is a full-height blank
     // until React renders (nothing visible moves). Written into dist/index.html with a guard script: any other path the
     // host serves index.html for (checkout, order confirmation, unknown paths) clears it before the first paint.
@@ -2217,7 +2248,8 @@ const htmlAliasPlugin = (): Plugin => ({
       const guest = goScreen ? undefined : GUEST_CONTENT[route]; // GUEST-CLS-1029
       if (guest) {
         const prerender =
-          `<div id="root"></div>` + `<div style="height:0;overflow:hidden">` +
+          ((route === "guest-simple-mobile.html" ? guestSimpleShell() : null) ?? `<div id="root"></div>`) + // GUEST-SM-LCP-1127
+          `<div style="height:0;overflow:hidden">` +
           `<main role="main" style="font-family:'Open Sans',system-ui,Arial,sans-serif;max-width:760px;margin:48px auto;padding:0 20px;color:#0f172a;text-align:center">` +
           `<h1 style="font-size:28px;line-height:1.25;font-weight:800;margin:0 0 16px">${escAttr(guest.h1)}</h1>` +
           `<p style="font-size:16px;line-height:1.55;margin:0;color:#334155">${escAttr(GO_SHELLS.has(route) ? goFeeCopy(guest.intro) : guest.intro)}</p>` +
