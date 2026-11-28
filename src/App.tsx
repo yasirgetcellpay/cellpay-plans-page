@@ -1359,8 +1359,8 @@ const App = () => (
               carrierId={43}
               brandColor="hsl(330,100%,45%)"
               logo={tmobileLogo}
-              h1="Pague su factura de T-Mobile sin iniciar sesión"
-              title="Pagar factura de T-Mobile en línea | CellPay"
+              h1="Pagar T-Mobile en línea"
+              title="Pagar T-Mobile: factura en línea | CellPay"
               description="Pague su factura de T-Mobile en línea como invitado. Solo el número de teléfono, sin iniciar sesión. Tarjeta de débito o crédito. Cargo por servicio mostrado antes de pagar."
               metroFirstScreen={true} // FIRSTSCREEN-PAY-EXTEND-1026
               firstScreenPhoneLabel="Ingrese su número de teléfono de T-Mobile" // FIRSTSCREEN-PAY-EXTEND-1026
@@ -1378,8 +1378,8 @@ const App = () => (
               carrierId={43}
               brandColor="hsl(330,100%,45%)"
               logo={tmobileLogo}
-              h1="Pague su factura de T-Mobile sin iniciar sesión"
-              title="Pagar factura de T-Mobile en línea | CellPay"
+              h1="Pagar T-Mobile en línea"
+              title="Pagar T-Mobile: factura en línea | CellPay"
               description="Pague su factura de T-Mobile en línea como invitado. Solo el número de teléfono, sin iniciar sesión. Tarjeta de débito o crédito. Cargo por servicio mostrado antes de pagar."
               metroFirstScreen={true} // FIRSTSCREEN-PAY-EXTEND-1026
               firstScreenPhoneLabel="Ingrese su número de teléfono de T-Mobile" // FIRSTSCREEN-PAY-EXTEND-1026

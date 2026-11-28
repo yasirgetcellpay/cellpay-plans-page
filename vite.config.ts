@@ -719,11 +719,11 @@ const htmlAliasPlugin = (): Plugin => ({
       },
       // GO-LANDERS-1007 Batch A
       "es/go/tmobile.html": { // TMO-ATT-LPX-1018
-        h1: "Pague su factura de T-Mobile sin iniciar sesión",
+        h1: "Pagar T-Mobile en línea",
         intro: "Sin cuenta. Pague por otra persona. Escriba el número, elija el monto y pague. Cargo por servicio bajo, mostrado antes de pagar.",
       },
       "es/go/tmobile/index.html": { // TMO-ATT-LPX-1018
-        h1: "Pague su factura de T-Mobile sin iniciar sesión",
+        h1: "Pagar T-Mobile en línea",
         intro: "Sin cuenta. Pague por otra persona. Escriba el número, elija el monto y pague. Cargo por servicio bajo, mostrado antes de pagar.",
       },
       "es/go/verizon.html": {
@@ -885,8 +885,8 @@ const htmlAliasPlugin = (): Plugin => ({
       "go/verizon.html": { title: "Pay Your Verizon Prepaid Bill Online | CellPay", description: "Pay your Verizon Prepaid bill online. Guest OK — enter the phone number, pick the amount, pay. Low service fee shown before you pay." }, // SPEC-GO-EN-REFILL-1110
       "go/verizon/index.html": { title: "Pay Your Verizon Prepaid Bill Online | CellPay", description: "Pay your Verizon Prepaid bill online. Guest OK — enter the phone number, pick the amount, pay. Low service fee shown before you pay." }, // SPEC-GO-EN-REFILL-1110
       // GO-LANDERS-1007 Batch A
-      "es/go/tmobile.html": { title: "Pagar factura de T-Mobile en línea | CellPay", description: "Pague su factura de T-Mobile en línea como invitado. Solo el número de teléfono, sin iniciar sesión. Tarjeta de débito o crédito. Cargo por servicio mostrado antes de pagar." }, // TMO-ATT-LPX-1018
-      "es/go/tmobile/index.html": { title: "Pagar factura de T-Mobile en línea | CellPay", description: "Pague su factura de T-Mobile en línea como invitado. Solo el número de teléfono, sin iniciar sesión. Tarjeta de débito o crédito. Cargo por servicio mostrado antes de pagar." }, // TMO-ATT-LPX-1018
+      "es/go/tmobile.html": { title: "Pagar T-Mobile: factura en línea | CellPay", description: "Pague su factura de T-Mobile en línea como invitado. Solo el número de teléfono, sin iniciar sesión. Tarjeta de débito o crédito. Cargo por servicio mostrado antes de pagar." }, // TMO-ATT-LPX-1018
+      "es/go/tmobile/index.html": { title: "Pagar T-Mobile: factura en línea | CellPay", description: "Pague su factura de T-Mobile en línea como invitado. Solo el número de teléfono, sin iniciar sesión. Tarjeta de débito o crédito. Cargo por servicio mostrado antes de pagar." }, // TMO-ATT-LPX-1018
       "es/go/verizon.html": { title: "Pague Verizon Prepaid en línea | CellPay", description: "Pague su Verizon Prepago en línea. Sin cuenta. Escriba el número, elija el monto y pague. Cargo por servicio bajo, mostrado antes de pagar." }, // SPEC-GO-ES-RECARGA-1110
       "es/go/verizon/index.html": { title: "Pague Verizon Prepaid en línea | CellPay", description: "Pague su Verizon Prepago en línea. Sin cuenta. Escriba el número, elija el monto y pague. Cargo por servicio bajo, mostrado antes de pagar." }, // SPEC-GO-ES-RECARGA-1110
       // GO-LANDERS-1007 Batch B

@@ -10,9 +10,9 @@ const tmo = {
     title: "Pay My T-Mobile Prepaid Bill or Refill as a Guest | CellPay",
   },
   es: {
-    h1: "Pago de T-Mobile en línea: pague su factura sin iniciar sesión",
+    h1: "Pagar T-Mobile en línea", // GO-ES-TMOBILE-MATCH-1125
     subline: "Pago en línea como invitado: solo su número, sin cuenta. Tarjeta de débito o crédito.",
-    title: "Pagar factura de T-Mobile en línea | CellPay",
+    title: "Pagar T-Mobile: factura en línea | CellPay", // GO-ES-TMOBILE-MATCH-1125
   },
 };
 const descs = [
