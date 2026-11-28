@@ -538,7 +538,7 @@
   <!-- CRICKET-GUIDE-1014: Cricket Wireless how-to-pay pair -->
   <url>
     <loc>https://www.cellpay.us/how-to-pay/cricket</loc>
-    <lastmod>2026-11-05</lastmod><!-- BILLPAY-TITLES-P1-1105 -->
+    <lastmod>2026-11-28</lastmod><!-- BILLPAY-TITLES-P1-1105 --><!-- // HOWTO-CRICKET-AEO-1126 -->
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.cellpay.us/how-to-pay/cricket" />
@@ -547,7 +547,7 @@
   </url>
   <url>
     <loc>https://www.cellpay.us/es/como-pagar/cricket</loc>
-    <lastmod>2026-11-05</lastmod><!-- BILLPAY-TITLES-P1-1105 -->
+    <lastmod>2026-11-28</lastmod><!-- BILLPAY-TITLES-P1-1105 --><!-- // HOWTO-CRICKET-AEO-1126 -->
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.cellpay.us/how-to-pay/cricket" />
