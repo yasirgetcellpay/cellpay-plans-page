@@ -916,7 +916,7 @@ const GoLander = ({
                     </button>
                   )}
                   <p className="text-[10px] sm:text-xs text-muted-foreground mt-2">
-                    {showFixedPlans ? tr.orSelectPlanBelow : amountHelp}
+                    {tr.orSelectPlanBelow}{/* GO-ATT-FIRSTSCREEN-1126: first client render matches the shell; do not add topup-at to goUsesPayWording */}
                   </p>
                 </>
               )}

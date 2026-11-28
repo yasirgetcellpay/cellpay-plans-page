@@ -1399,7 +1399,7 @@ const htmlAliasPlugin = (): Plugin => ({
       const phone = "Enter Your AT&T Phone Number";
       const amount = "Select Amount";
       const ph = "Enter an amount between 15 - 100";
-      const help = "Enter the amount you want to recharge";
+      const help = "Or select a plan below"; // GO-ATT-FIRSTSCREEN-1126
       const steps = "3 steps: number → amount → pay";
       const inputCls = "w-full h-10 sm:h-12 pl-10 sm:pl-11 pr-4 rounded-lg border border-input bg-background text-sm sm:text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent text-center";
       const dollarSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-dollar-sign absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground"><line x1="12" x2="12" y1="2" y2="22"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>`;
