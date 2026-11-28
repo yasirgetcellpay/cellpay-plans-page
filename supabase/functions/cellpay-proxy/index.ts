@@ -672,6 +672,7 @@ const CHECKOUT_RL_METHODS = new Set(["cardpayment", "applepay", "googlepay", "kl
 const CHECKOUT_RL_WINDOW_S = 600;
 const CHECKOUT_RL_DC_ASNS = new Set([396982, 15169, 16509, 14618, 8075]); // GCP, GCP, AWS, AWS, Azure
 const CHECKOUT_RL_TIMEOUT_MS = 800; // fail-open budget per bucket
+const CHECKOUT_RL_GATEWAY_ASNS = new Set([132892]); // [CHECKOUT-RL-IP-1128] lovable.cloud egress AS only; never 13335 / 209242
 const AP1_LIMITS = { ip: { max: 10, windowS: 3600 }, phone: { max: 5, windowS: 3600 } };
 const AP1_TS_MODE: "shadow" = "shadow"; // standing decision: Turnstile only if abuse. Shadow logs, never blocks.
 const AP1_TS_ACTION = "autopay_cancel";
@@ -723,6 +724,13 @@ function riskClientIp(req: Request): { ip: string | null; src: string; country: 
     if (ap1IsIp(xff[i]) && !riskIsPrivateIp(xff[i])) return { ip: xff[i], src: i === 0 ? "xff_first" : `xff_r${xff.length - 1 - i}`, country };
   }
   return { ip: null, src: "none", country };
+}
+
+// [CHECKOUT-RL-IP-1128] PII-free header shape: presence flags and an XFF hop count only. Never a header value.
+function checkoutRlHeaderShape(req: Request): string {
+  const has = (n: string) => ((req.headers.get(n) || "").trim() ? "1" : "0");
+  const xh = (req.headers.get("x-forwarded-for") || "").split(",").map((s) => s.trim()).filter(Boolean).length;
+  return `cf=${has("cf-connecting-ip")},cc=${has("cf-ipcountry")},cw=${has("cf-worker")},ew=${has("cf-ew-via")},xff=${has("x-forwarded-for")},xh=${Math.min(xh, 9)},xr=${has("x-real-ip")},tc=${has("true-client-ip")}`;
 }
 
 // AP-1's own event writer: same table and fetch shape as recordGuardEvent, but its OWN per-isolate cap so AP-1
@@ -3044,19 +3052,25 @@ serve(async (req) => {
             return ok === false; // only an explicit false is a hit; errors fail open
           } catch { return false; }
         };
-        const crlDc = async (): Promise<boolean> => {
-          if (!crlIp) return false;
-          const info = await mfIpEnrich(crlIp); // best-effort 300 ms; null = unknown -> skip DC bucket
-          if (!info) return false;
-          const asn = Number(info.asn);
-          const isDc = info.datacenter === true || (Number.isFinite(asn) && CHECKOUT_RL_DC_ASNS.has(asn));
-          return isDc ? await crlHit("dc", crlIp, 3) : false;
-        };
-        const [hIp, hDc, hEm, hSess] = await Promise.all([
-          crlIp ? crlHit("ip", crlIp, 10) : Promise.resolve(false),
-          crlDc().catch(() => false),
+        // [CHECKOUT-RL-IP-1128] One ASN lookup shared by the gateway skip and the dc bucket. The ip bucket is skipped ONLY when
+        // cf-connecting-ip resolves to AS132892 (shared lovable.cloud gateway). Lookup miss / timeout => ip bucket applies (no fail-open).
+        const [ipInfo, hEm, hSess] = await Promise.all([
+          crlIp ? mfIpEnrich(crlIp).catch(() => null) : Promise.resolve(null),
           crlEmail ? crlHit("em", crlEmail, 5) : Promise.resolve(false),
           crlSess ? crlHit("sess", crlSess, 5) : Promise.resolve(false),
+        ]);
+        const crlAsn = Number(ipInfo?.asn);
+        const onGateway = riskIp.src === "cf" && !!ipInfo && Number.isFinite(crlAsn) && CHECKOUT_RL_GATEWAY_ASNS.has(crlAsn);
+        if (onGateway) {
+          try { recordGuardEvent({ code: "checkout_rl:ip_skipped_gateway", method: "POST", endpoint_shape: "checkout/transaction", origin_host: originHost(guardOrigin), has_origin: guardOrigin !== null }); } catch { /* ignore */ }
+        }
+        if (Math.random() < 0.05) {
+          try { recordGuardEvent({ code: `checkout_rl:hdr:${checkoutRlHeaderShape(req)}`, method: "POST", endpoint_shape: "checkout/transaction", origin_host: originHost(guardOrigin), has_origin: guardOrigin !== null }); } catch { /* ignore */ }
+        }
+        const isDc = !!ipInfo && (ipInfo.datacenter === true || (Number.isFinite(crlAsn) && CHECKOUT_RL_DC_ASNS.has(crlAsn)));
+        const [hIp, hDc] = await Promise.all([
+          (crlIp && !onGateway) ? crlHit("ip", crlIp, 10) : Promise.resolve(false),
+          (crlIp && isDc) ? crlHit("dc", crlIp, 3) : Promise.resolve(false),
         ]);
         if (hIp) return crlReply("ip");
         if (hDc) return crlReply("dc");
