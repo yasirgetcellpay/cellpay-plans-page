@@ -9,6 +9,7 @@ import { PlanGrid } from "@/components/PlanGrid";
 import { fetchCarrierView, verifyPhone } from "@/services/apiWrapper";
 import { useToast } from "@/hooks/use-toast";
 import { applySeoHead } from "@/lib/seo";
+import { useLang } from "@/lib/i18n"; // ES-ST-CHECKOUT-ROUTE-1129
 import { ST_ORG_TITLE, ST_ORG_DESC, ST_ORG_H1, ST_ORG_INTRO, ST_ORG_UPDATED, ST_ORG_FAQ_TITLE, ST_ORG_FAQS } from "../content/straightTalkOrganic"; // ST-ORGANIC-1119
 import { useEmailPrefill } from "@/hooks/useEmailPrefill"; // ST-PREFILL-1018
 
@@ -50,6 +51,7 @@ const StraightTalk = () => {
       : { title: ST_ORG_TITLE, description: ST_ORG_DESC }); // BILLPAY-STRAIGHTTALK-H1-1025 // ST-ORGANIC-1119
   }, []);
   const navigate = useNavigate();
+  const lang = useLang(); // ES-ST-CHECKOUT-ROUTE-1129
   const { toast } = useToast();
   const [phone, setPhone] = useState("");
   const [apiPlans, setApiPlans] = useState<ApiPlan[]>([]);
@@ -141,7 +143,7 @@ const StraightTalk = () => {
       return;
     }
     const amount = Number(plan.price.replace("$", ""));
-    navigate("/checkout", {
+    navigate(lang === "es" ? "/es/checkout" : "/checkout", { // ES-ST-CHECKOUT-ROUTE-1129
       state: {
         phone,
         amount,
