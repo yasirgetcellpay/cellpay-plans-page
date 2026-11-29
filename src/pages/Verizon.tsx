@@ -175,7 +175,7 @@ const Verizon = () => {
       }
     }
     setPlanError(null);
-    navigate("/checkout", {
+    navigate(lang === "es" ? "/es/checkout" : "/checkout", { // ES-VZ-CHECKOUT-ROUTE-1129
       state: {
         phone,
         amount: String(amountNum), // whole dollars as before ("25.00" → "25")
