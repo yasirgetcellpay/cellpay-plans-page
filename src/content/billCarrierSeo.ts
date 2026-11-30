@@ -119,7 +119,7 @@ const tmobileFaqs = (lang: BillLang): BillFaq[] => lang === "es" ? [ // BILLPAY-
   { q: "¿Cuándo se aplica mi pago?", a: "Por lo general en pocos minutos. Recibe una confirmación en pantalla y por correo electrónico." }, // BILLPAY-TMOBILE-1024
   { q: "Me cambié a T-Mobile Prepago, ¿puedo pagar aquí?", a: "Sí. Ingrese su número de T-Mobile y pague de la misma forma." }, // BILLPAY-TMOBILE-1024 // USC-FLEXI-1025
   { q: "¿Es diferente de comprar una tarjeta o un PIN?", a: "Sí. El monto se aplica directamente a su número de T-Mobile Prepago. No necesita comprar una tarjeta ni ingresar un código PIN." }, // ORGANIC-ES-BILLPAY-TW-TMO-1027
-  { q: "¿Funciona para T-Mobile pospago?", a: "No. Esta página es solo para números de T-Mobile Prepago." }, // ORGANIC-ES-BILLPAY-TW-TMO-1027
+  { q: "¿Puedo pagar aquí una cuenta mensual (pospago) de T-Mobile?", a: "Sí, muchas cuentas mensuales de T-Mobile se pueden pagar aquí solo con el número de teléfono. Algunas cuentas mensuales también necesitan el número de cuenta que aparece en la factura, y esta página todavía no puede recibirlo. Para esas cuentas, pague directamente a T-Mobile con Guest Pay en el sitio oficial de T-Mobile, donde puede ingresar el número de cuenta." }, // ORGANIC-ES-BILLPAY-TW-TMO-1027 // TMOBILE-FLEXI-POSTPAID-Q8-1130
   { q: "¿Cómo consulto mi saldo?", a: "Marque #BAL# o #999# desde su teléfono T-Mobile." }, // ORGANIC-ES-BILLPAY-TW-TMO-1027
   { q: "¿Hay un cargo por servicio?", a: "Sí. Verá el cargo por servicio antes de pagar." }, // ORGANIC-ES-BILLPAY-TW-TMO-1027
 ] : [ // BILLPAY-TMOBILE-1024
@@ -130,7 +130,7 @@ const tmobileFaqs = (lang: BillLang): BillFaq[] => lang === "es" ? [ // BILLPAY-
   { q: "How long does a T-Mobile payment take to post?", a: "Most payments post within minutes; allow up to 30 minutes. You get a confirmation on screen and by email. If it hasn't posted after 30 minutes, tap Help and choose Check order status, or email support@getcellpay.com with your Order ID." }, // TMO-PREPAID-AEO-1120
   { q: "What payment methods can I use?", a: "Credit and debit cards (Visa, Mastercard, American Express, Discover), Apple Pay on supported devices, Google Pay, PayPal, Klarna, Cash App and Pay by Bank." }, // TMO-PREPAID-AEO-1120
   { q: "What happens if the refill can't be added to my line?", a: "If the carrier cannot add the refill, the payment is automatically refunded. Completed payments are final." }, // TMO-PREPAID-AEO-1120
-  { q: "Does this work for T-Mobile postpaid?", a: "No. This page is for T-Mobile Prepaid numbers only." }, // TMO-PREPAID-AEO-1120 (Q8 live text kept verbatim)
+  { q: "Can I pay a T-Mobile monthly (postpaid) account here?", a: "Yes, many T-Mobile monthly accounts can be paid here with just the phone number. Some monthly accounts also need the account number from the bill, which this page can't take yet. For those accounts, pay T-Mobile directly with Guest Pay on its official site, where you can enter the account number." }, // TMO-PREPAID-AEO-1120 // TMOBILE-FLEXI-POSTPAID-Q8-1130
 ]; // BILLPAY-TMOBILE-1024
 
 const straightTalkFaqs = (lang: BillLang): BillFaq[] => lang === "es" ? [ // BILLPAY-STRAIGHTTALK-1025
