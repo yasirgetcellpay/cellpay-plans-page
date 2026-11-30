@@ -3191,6 +3191,39 @@ const Checkout = () => {
 
           {/* Terms + Place Order */}
           <div className="bg-card rounded-xl border border-border p-5 space-y-4">
+            <label className={paymentMethod === "paypal" ? "hidden" : "flex items-start gap-3 cursor-pointer"}>{/* PAYPAL-UX-1009: PayPal shows this checkbox inside its own panel */}
+              <input type="checkbox" checked={agreedTerms} onChange={(e) => setAgreedTerms(e.target.checked)}
+                className="mt-0.5 h-5 w-5 shrink-0 rounded border-input" style={{ accentColor: brandColor }} />
+              <span className="text-sm text-foreground leading-relaxed">
+                {tr.agreeTerms}{" "}
+                <a href="/terms-and-conditions" target="_blank" rel="noopener" className="underline font-semibold" style={{ color: brandColor }}>
+                  {tr.termsAndConditions}
+                </a>{" "}
+                {tr.agreeTermsSuffix}
+              </span>
+            </label>
+            {/* CONSENT-TERMS-1014: marketing opt-in checkbox removed; consent line sits above PLACE ORDER NOW */}
+
+            {paymentMethod === "card" && (
+              <>
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input type="checkbox" checked={saveCard} onChange={(e) => setSaveCard(e.target.checked)}
+                    className="mt-0.5 h-5 w-5 shrink-0 rounded border-input" style={{ accentColor: brandColor }} />
+                  <span className="text-sm text-foreground leading-relaxed">
+                    <span className="font-semibold text-foreground">{tr.saveCard}</span>{" "}
+                    <button
+                      type="button"
+                      onClick={() => setShowSaveInfoTip(true)}
+                      className="underline font-semibold"
+                      style={{ color: brandColor }}
+                    >
+                      {tr.saveCardWhats}
+                    </button>
+                  </span>
+                </label>
+              </>
+            )}
+
                 {/* AUTOPAY-VISIBLE-1013: the Auto Pay box shows for every payment method; ticking it on a non-Auto Pay method switches to one that supports it */}
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input type="checkbox" checked={autoPay} onChange={(e) => { if (e.target.checked && !autoPayMethodOk) { apSwitchToCapable(); setAutoPay(true); } else { setAutoPay(e.target.checked); } }} // AUTOPAY-VISIBLE-1013
@@ -3198,7 +3231,7 @@ const Checkout = () => {
                   <span data-testid="autopay-offer" className="flex-1 text-sm leading-snug rounded-lg border-2 px-3 py-3 -mt-1 shadow-sm" style={{ borderColor: brandColor, backgroundColor: `color-mix(in srgb, ${brandColor} 7%, transparent)` }}>{/* AUTOPAY-PUSH-1012: more visible, still unticked by default */}
                     <span data-testid="autopay-offer-badge" className="inline-block mb-1 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white" style={{ backgroundColor: brandColor }}>{apCopy.offerBadge}</span>
                     <span className="block text-base font-extrabold text-foreground">{apCopy.offerTitle}</span>
-                    <span className="block text-foreground font-semibold mt-0.5">{apCopy.offerBenefit}</span>
+                    <span className="block text-muted-foreground mt-0.5">{apCopy.offerBenefit}</span>
                     <span data-testid="autopay-offer-how" className="block text-muted-foreground mt-1">{apCopy.offerHow}</span>
                     {!autoPayMethodOk && (
                       <span className="block text-xs text-muted-foreground mt-1">{lang === "es" ? "El pago automático funciona con tarjeta, Apple Pay o Google Pay." : "Auto Pay works with card, Apple Pay or Google Pay."}</span>
@@ -3306,39 +3339,6 @@ const Checkout = () => {
             )}
 
             {gpayApDropped && <p role="status" className="text-sm text-muted-foreground leading-relaxed">{gpayApDropped}</p>}
-
-            <label className={paymentMethod === "paypal" ? "hidden" : "flex items-start gap-3 cursor-pointer"}>{/* PAYPAL-UX-1009: PayPal shows this checkbox inside its own panel */}
-              <input type="checkbox" checked={agreedTerms} onChange={(e) => setAgreedTerms(e.target.checked)}
-                className="mt-0.5 h-5 w-5 shrink-0 rounded border-input" style={{ accentColor: brandColor }} />
-              <span className="text-sm text-foreground leading-relaxed">
-                {tr.agreeTerms}{" "}
-                <a href="/terms-and-conditions" target="_blank" rel="noopener" className="underline font-semibold" style={{ color: brandColor }}>
-                  {tr.termsAndConditions}
-                </a>{" "}
-                {tr.agreeTermsSuffix}
-              </span>
-            </label>
-            {/* CONSENT-TERMS-1014: marketing opt-in checkbox removed; consent line sits above PLACE ORDER NOW */}
-
-            {paymentMethod === "card" && (
-              <>
-                <label className="flex items-start gap-3 cursor-pointer">
-                  <input type="checkbox" checked={saveCard} onChange={(e) => setSaveCard(e.target.checked)}
-                    className="mt-0.5 h-5 w-5 shrink-0 rounded border-input" style={{ accentColor: brandColor }} />
-                  <span className="text-sm text-foreground leading-relaxed">
-                    <span className="font-semibold text-foreground">{tr.saveCard}</span>{" "}
-                    <button
-                      type="button"
-                      onClick={() => setShowSaveInfoTip(true)}
-                      className="underline font-semibold"
-                      style={{ color: brandColor }}
-                    >
-                      {tr.saveCardWhats}
-                    </button>
-                  </span>
-                </label>
-              </>
-            )}
             {/* AUTOPAY-MERCHCFG-1101 */}
             {merchCfgOffer && ( // AUTOPAY-MERCHCFG-1101
               <div data-testid="merchcfg-offer" role="status" className="rounded-lg border border-border bg-muted p-4 space-y-3"> {/* AUTOPAY-MERCHCFG-1101 */}
