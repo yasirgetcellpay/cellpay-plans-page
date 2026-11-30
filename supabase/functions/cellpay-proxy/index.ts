@@ -219,6 +219,13 @@ async function logDataErr(id: string | null, payload: Record<string, unknown>, w
   }
 }
 
+// UA-BLANK-FIX-1130: since 11:40 AM CT Nov 28 the shared gateway (AS132892) drops the browser User-Agent header. Log the header when
+// present (direct requests), else the browser's own navigator.userAgent from site-only cp_dev.ua. Printable ASCII, max 512. Never throws.
+function logUserAgent(req: Request, cpDev: Record<string, unknown>): { ua: string | null; src: "hdr" | "client" | null } { // UA-BLANK-FIX-1130
+  const clean = (v: unknown): string | null => { if (typeof v !== "string") return null; const s = v.replace(/[^\x20-\x7E]/g, "").trim().slice(0, 512); return s ? s : null; };
+  try { const h = clean(req.headers.get("user-agent")); if (h) return { ua: h, src: "hdr" }; const c = clean(cpDev.ua); return c ? { ua: c, src: "client" } : { ua: null, src: null }; } catch { return { ua: null, src: null }; }
+} // UA-BLANK-FIX-1130
+
 async function createTransactionLog(
   payload: Record<string, unknown>,
   callerHost: string | undefined,
@@ -730,7 +737,7 @@ function riskClientIp(req: Request): { ip: string | null; src: string; country: 
 function checkoutRlHeaderShape(req: Request): string {
   const has = (n: string) => ((req.headers.get(n) || "").trim() ? "1" : "0");
   const xh = (req.headers.get("x-forwarded-for") || "").split(",").map((s) => s.trim()).filter(Boolean).length;
-  return `cf=${has("cf-connecting-ip")},cc=${has("cf-ipcountry")},cw=${has("cf-worker")},ew=${has("cf-ew-via")},xff=${has("x-forwarded-for")},xh=${Math.min(xh, 9)},xr=${has("x-real-ip")},tc=${has("true-client-ip")}`;
+  return `cf=${has("cf-connecting-ip")},cc=${has("cf-ipcountry")},cw=${has("cf-worker")},ew=${has("cf-ew-via")},xff=${has("x-forwarded-for")},xh=${Math.min(xh, 9)},xr=${has("x-real-ip")},tc=${has("true-client-ip")},ua=${has("user-agent")},ch=${has("sec-ch-ua")}`; // UA-BLANK-FIX-1130: presence flags only
 }
 
 // AP-1's own event writer: same table and fetch shape as recordGuardEvent, but its OWN per-isolate cap so AP-1
@@ -3016,6 +3023,7 @@ serve(async (req) => {
       delete payloadRecord.cp_dev;
       if (typeof fetchOptions.body === "string") fetchOptions.body = JSON.stringify(payloadRecord);
     }
+    const logUa = logUserAgent(req, cpDev); // UA-BLANK-FIX-1130: header, else site-only cp_dev.ua (cp_dev already removed from the CellPay body above)
     const ultraPtSite = typeof payloadRecord.ultraPurchaseType === "string" && /^[A-Z_]{1,20}$/.test(payloadRecord.ultraPurchaseType) ? payloadRecord.ultraPurchaseType : null; // PREP-META-1029
     if ("ultraBarcode" in payloadRecord || "ultraPurchaseType" in payloadRecord) { // ULTRA-MDN-1029: site-only keys never reach CellPay
       delete payloadRecord.ultraBarcode; delete payloadRecord.ultraPurchaseType; // ULTRA-MDN-1029
@@ -3106,7 +3114,7 @@ serve(async (req) => {
     // normal order row (blocklist, refill cooldown, DUPCHARGE incl. IN_FLIGHT, BL-3 dedupe keyed on the PayPal order id, velocity).
     // REFUNDED-STATE-1017: BAD_PHONE guard (every method incl. Pockyt create). Never calls CellPay; failed log row + PII-free event.
     if (shouldLogTransaction && !phoneOk10(payloadRecord)) {
-      return await badPhoneReply(payloadRecord, callerHost, req.headers.get("user-agent"), corsHeaders, guardOrigin, "checkout/transaction");
+      return await badPhoneReply(payloadRecord, callerHost, logUa.ua, corsHeaders, guardOrigin, "checkout/transaction"); // UA-BLANK-FIX-1130
     }
     // BOOST-CAP-199-1016: Boost (plan 66666 / slug boost) payments max $199 (amount before fees). Refused before any CellPay call.
     if (shouldLogTransaction) {
@@ -3133,7 +3141,7 @@ serve(async (req) => {
       const vzReply = await vzGuardGate(payloadRecord, body.lang, paymentMethod || "", {
         lookup: async (_phone) => await callDatabaseRpc("vz_prepaid_guard_check", { _phone }) as { refunded: boolean; success: boolean },
         logFailedRow: async (meta, errorMessage) => {
-          const id = await createTransactionLog(payloadRecord, callerHost, req.headers.get("user-agent"), { ...arbLogMeta(payloadRecord, bearerToken, body.lang), ...meta });
+          const id = await createTransactionLog(payloadRecord, callerHost, logUa.ua, { ...arbLogMeta(payloadRecord, bearerToken, body.lang), ...meta, ua_src: logUa.src }); // UA-BLANK-FIX-1130
           if (id) await finishTransactionLog(id, { success: false, error: errorMessage, data: { status: false, message: errorMessage } }, paymentMethod);
         },
         event: (code) => recordGuardEvent({ code, method: "POST", endpoint_shape: "checkout/transaction", origin_host: originHost(guardOrigin), has_origin: guardOrigin !== null }),
@@ -3405,7 +3413,7 @@ serve(async (req) => {
       if (health?.allowed === false) return new Response(JSON.stringify({ success: false, blocked: true, code: "ULTRA_PAUSED", message: body.lang === "es" ? "Las recargas de Ultra no están disponibles temporalmente. Volverán pronto. Inténtelo de nuevo en unos 20 minutos." : "Ultra refills are temporarily unavailable — back shortly. Please try again in about 20 minutes." }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }); // ULTRA-SMART-PREVENT-1024
     } // ULTRA-SMART-PREVENT-1024
     const createP: Promise<string | null> = shouldLogTransaction
-      ? createTransactionLog(payloadRecord, callerHost, req.headers.get("user-agent"), { ...arbLogMeta(payloadRecord, bearerToken, body.lang), ...visitSourceMeta(body.visit_source), ...retryMetaFrom(body.retry_meta), ...(isPayPalTx ? { paypal_order_id: ppTxOrderId, paypal_step: "transaction" } : {}), ...namesSentMeta(payloadRecord) /* ACCENT-FOLD-1015C */, ...ultraMdnMeta(payloadRecord, ultraPtSite), uiLang: body.uiLang === "es" ? "es" : "en" }, clickIdsFrom(body.click_ids), // PREP-META-1029 // POSTPAY-SMS-34332-1030
+      ? createTransactionLog(payloadRecord, callerHost, logUa.ua, { ...arbLogMeta(payloadRecord, bearerToken, body.lang), ...visitSourceMeta(body.visit_source), ...retryMetaFrom(body.retry_meta), ...(isPayPalTx ? { paypal_order_id: ppTxOrderId, paypal_step: "transaction" } : {}), ...namesSentMeta(payloadRecord) /* ACCENT-FOLD-1015C */, ...ultraMdnMeta(payloadRecord, ultraPtSite), uiLang: body.uiLang === "es" ? "es" : "en", ua_src: logUa.src }, clickIdsFrom(body.click_ids), // PREP-META-1029 // POSTPAY-SMS-34332-1030 // UA-BLANK-FIX-1130
           mf ? await mfLogMeta(mf, null) : {}, 20000)
       : Promise.resolve(null); // DB-OUTAGE-TRACK-1017
     waitUntilSafe(createP); // DB-OUTAGE-TRACK-1017

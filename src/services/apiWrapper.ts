@@ -477,6 +477,17 @@ export function applyUltraMdn(payload: Record<string, unknown>): Record<string, 
   return { ...payload, barcode: String(u.barcode), carrierId: u.carrierId, plan_id: u.planId, phone_number: u.mdn, ...(u.purchaseType !== undefined ? { ultraPurchaseType: u.purchaseType } : {}) }; // ULTRA-MDN-1029 // PREP-META-1029
 } // ULTRA-MDN-1029
 
+// UA-BLANK-FIX-1130: the shared gateway drops the User-Agent header before cellpay-proxy (since Nov 28 11:40 AM CT). Send the browser's
+// own navigator.userAgent inside site-only cp_dev (the proxy reads and deletes cp_dev; CellPay never sees it). Never throws.
+export function withClientUa(payload: Record<string, unknown>): Record<string, unknown> { // UA-BLANK-FIX-1130
+  try {
+    const ua = typeof navigator !== "undefined" ? String(navigator.userAgent || "").slice(0, 512) : "";
+    if (!ua) return payload;
+    const dev = payload.cp_dev && typeof payload.cp_dev === "object" && !Array.isArray(payload.cp_dev) ? payload.cp_dev as Record<string, unknown> : {};
+    return { ...payload, cp_dev: { ...dev, ua } };
+  } catch { return payload; }
+} // UA-BLANK-FIX-1130
+
 export async function submitTransaction(
   payload: Record<string, unknown>,
   bearerToken?: string,
@@ -484,6 +495,7 @@ export async function submitTransaction(
   uiLang?: "en" | "es", // POSTPAY-SMS-34332-1030
 ): Promise<unknown> {
   payload = applyUltraMdn(payload); // ULTRA-MDN-1029
+  payload = withClientUa(payload); // UA-BLANK-FIX-1130
   return callProxy({ endpoint: "checkout/transaction", method: "POST", payload, bearerToken, click_ids: adClickIds(), lang: pageLang(), uiLang, visit_source: storedVisitSource(), retry_meta: storedRetryMeta(payload) }, opts); // CHECKOUT-TIMEOUT-1023 // POSTPAY-SMS-34332-1030
 }
 
