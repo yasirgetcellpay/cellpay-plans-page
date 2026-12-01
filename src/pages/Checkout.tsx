@@ -74,7 +74,7 @@ import { merchCfgOfferFor, MERCHCFG_COPY } from "@/lib/declineRecovery"; // AUTO
 import type { KlarnaFunnelEvent, FunnelData } from "@/lib/funnelEvents"; // KLARNA-FUNNEL-1017
 import { klarnaCategoryIds, pickKlarnaCategory, klarnaLocale } from "@/lib/klarnaCategory"; // KLARNA-CAT-1017
 import { firstMissingKlarnaField, type KlarnaField } from "@/lib/klarnaMissing"; // KLARNA-OPEN-1019
-import { a11yText, a11yFill } from "@/lib/a11yColor"; // A11Y-WCAG-1201-D3 B3
+import { a11yText, a11yFill, parseColor } from "@/lib/a11yColor"; // A11Y-WCAG-1201-D3 B3 // ES-BROWSER-AP-OFFER-1201: + parseColor
 import { klarnaOrderResponseReason, klarnaOrderExceptionReason, klarnaOrderFailureOnce } from "@/lib/klarnaOrderCreate"; // KLARNA-ORDER-CREATE-HARDEN-1105
 // A11Y-WCAG-1201-D3 (2.4.11): scroll a keyboard-focused control just clear of the fixed phone pay bar (the bar stays visible). No-op for mouse/touch focus.
 function a11yClearPayBar(bar: HTMLElement | null, el: Element | null) {
@@ -403,6 +403,9 @@ const Checkout = () => {
   const ultraMdnExtra = ultraMdnOk ? { barcode: String(ultraMdnOk.barcode), carrierId: ultraMdnOk.carrierId, plan_id: ultraMdnOk.planId, phone_number: ultraMdnOk.mdn } : {}; // ULTRA-MDN-1029
   setUltraMdnActive(ultraMdnOk ? { mdn: ultraMdnOk.mdn, barcode: String(ultraMdnOk.barcode), planId: ultraMdnOk.planId, carrierId: ultraMdnOk.carrierId, ...(ultraMdnOk.purchaseType !== undefined ? { purchaseType: ultraMdnOk.purchaseType } : {}) } : null); // ULTRA-MDN-1029: read by submitTransaction for every payment method // PREP-META-1029
   useEffect(() => () => setUltraMdnActive(null), []); // ULTRA-MDN-1029
+  useEffect(() => { // ES-BROWSER-AP-OFFER-1201: Back from /es/checkout must not leave <html lang="es"> on /checkout. Display only; does not change funnel or metadata writes.
+    try { document.documentElement.lang = (lang === "es" || /^\/es(\/|$|\.html)/.test(location.pathname)) ? "es" : "en"; } catch { /* ignore */ } // ES-BROWSER-AP-OFFER-1201
+  }, [lang, location.pathname]); // ES-BROWSER-AP-OFFER-1201
   const ultraBarcodeMissing = state?.carrierSlug === "ultra-mobile" && !ultraMdnOk; // ULTRA-BPATH-FIX-1029
   const ultraRePick = () => { if (!state) return; toast({ title: ultraVerifyText(lang), variant: "destructive" }); navigate(carrierPageTarget(lang, state.carrierSlug, state.phone, state.amount, location.search, location.hash), { replace: true }); }; // ULTRA-BPATH-FIX-1029
   useEffect(() => { if (ultraBarcodeMissing) ultraRePick(); }, [ultraBarcodeMissing]); // eslint-disable-line react-hooks/exhaustive-deps -- ULTRA-BPATH-FIX-1029
@@ -1731,6 +1734,9 @@ const Checkout = () => {
 
   const brandColor = state.brandColor;
   const brandTxt = a11yText(brandColor); const brandFillA = a11yFill(brandColor); // A11Y-WCAG-1201-D3 B3: AA text/fill colors (unchanged for carriers that already pass)
+  // ES-BROWSER-AP-OFFER-1201: link colour vs the offer-box tint (color-mix 7% brand + 93% white / bg-card), not vs white.
+  const esOfferBoxBg = (() => { const p = parseColor(brandColor); if (!p) return "#ffffff"; const m = (c: number) => Math.round(c * 0.07 + 255 * 0.93); return "#" + [m(p[0]), m(p[1]), m(p[2])].map((x) => x.toString(16).padStart(2, "0")).join(""); })(); // ES-BROWSER-AP-OFFER-1201
+  const esOfferLinkTxt = a11yText(brandColor, esOfferBoxBg); // ES-BROWSER-AP-OFFER-1201
   // CONSENT-TERMS-1014: consent line shown directly above PLACE ORDER NOW
   const consentLine = (<p className="text-xs text-muted-foreground text-center leading-snug">{lang === "es" ? <>Al realizar su pedido, acepta nuestros <a href="/terms-and-conditions" target="_blank" rel="noopener" className="underline">Términos</a> y recibir recordatorios de pago y ofertas por correo electrónico. Puede darse de baja en todo momento.</> : <>By placing your order you agree to our <a href="/terms-and-conditions" target="_blank" rel="noopener" className="underline">Terms</a> and to receive payment reminders and offers by email. Unsubscribe anytime.</>}</p>); // QA-1023-CUAL-2
   const total = validation?.total ?? Number(state.amount);
@@ -3366,7 +3372,7 @@ const Checkout = () => {
                       <span data-testid="autopay-es-offer" lang="es" className="block mt-2 pt-2 border-t border-border">{/* ES-BROWSER-AP-OFFER-1201 */}
                         <span data-testid="autopay-es-offer-title" className="block text-base font-extrabold text-foreground">{apCopyEs.offerTitle}</span>{/* ES-BROWSER-AP-OFFER-1201 */}
                         <span data-testid="autopay-es-offer-how" className="block text-muted-foreground mt-1">{apCopyEs.offerHow}</span>{/* ES-BROWSER-AP-OFFER-1201 */}
-                        <a data-testid="autopay-es-offer-link" href={`/es/checkout${location.search}${location.hash}`} className="inline-block mt-1 py-1 underline font-semibold" style={{ color: brandTxt }} // ES-BROWSER-AP-OFFER-1201
+                        <a data-testid="autopay-es-offer-link" href={`/es/checkout${location.search}${location.hash}`} className="inline-block mt-1 py-1 underline font-semibold" style={{ color: esOfferLinkTxt }} // ES-BROWSER-AP-OFFER-1201
                           onClick={(e) => { e.preventDefault(); if (!state) return; const next = { ...state, smsOptIn: smsOptInRef.current === true }; writeCheckoutCtx(next); navigate(`/es/checkout${location.search}${location.hash}`, { state: next }); }}>Ver en español</a>{/* ES-BROWSER-AP-OFFER-1201 */}
                       </span>
                     )}{/* ES-BROWSER-AP-OFFER-1201 */}
