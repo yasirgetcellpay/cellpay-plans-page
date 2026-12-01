@@ -76,6 +76,15 @@ import { klarnaCategoryIds, pickKlarnaCategory, klarnaLocale } from "@/lib/klarn
 import { firstMissingKlarnaField, type KlarnaField } from "@/lib/klarnaMissing"; // KLARNA-OPEN-1019
 import { a11yText, a11yFill } from "@/lib/a11yColor"; // A11Y-WCAG-1201-D3 B3
 import { klarnaOrderResponseReason, klarnaOrderExceptionReason, klarnaOrderFailureOnce } from "@/lib/klarnaOrderCreate"; // KLARNA-ORDER-CREATE-HARDEN-1105
+// A11Y-WCAG-1201-D3 (2.4.11): scroll a keyboard-focused control just clear of the fixed phone pay bar (the bar stays visible). No-op for mouse/touch focus.
+function a11yClearPayBar(bar: HTMLElement | null, el: Element | null) {
+  if (!bar || !el || !(el instanceof HTMLElement) || el === document.body || bar.contains(el)) return;
+  try { if (!el.matches(":focus-visible")) return; } catch { /* older browsers: continue */ }
+  const b = bar.getBoundingClientRect();
+  if (b.height <= 0 || b.top >= window.innerHeight) return;
+  const r = el.getBoundingClientRect();
+  if (r.bottom > b.top && r.top < b.bottom) window.scrollBy({ top: Math.ceil(r.bottom - b.top) + 8, behavior: "auto" });
+}
 
 interface LocationState {
   phone: string;
@@ -1517,24 +1526,20 @@ const Checkout = () => {
   }, [merchCfgPayOnce, autoPay, autoPayTerms, submitting, paymentMethod]); // AUTOPAY-MERCHCFG-1101
   const payBarRef = useRef<HTMLDivElement | null>(null);
   // A11Y-WCAG-1201-D3 (2.4.11): a control reached by keyboard must not sit under the fixed phone pay bar. The bar stays visible; the page scrolls just enough to clear it.
+  // Re-checked after the focus move settles (the bar can re-appear a moment after focus leaves a text field) and whenever the bar appears.
   useEffect(() => {
+    let t1 = 0, t2 = 0;
     const onFocusIn = (e: FocusEvent) => {
-      const el = e.target as HTMLElement | null;
-      if (!el || typeof el.getBoundingClientRect !== "function") return;
-      try { if (!el.matches(":focus-visible")) return; } catch { /* older browsers: continue */ }
-      requestAnimationFrame(() => {
-        const bar = payBarRef.current;
-        if (!bar || bar.contains(el) || document.activeElement !== el) return;
-        const b = bar.getBoundingClientRect();
-        if (b.height <= 0 || b.top >= window.innerHeight) return;
-        const r = el.getBoundingClientRect();
-        if (r.bottom > b.top && r.top < b.bottom) window.scrollBy({ top: Math.ceil(r.bottom - b.top) + 8, behavior: "auto" });
-      });
+      const el = e.target as Element | null;
+      window.clearTimeout(t1); window.clearTimeout(t2);
+      const run = () => { if (document.activeElement === el) a11yClearPayBar(payBarRef.current, el); };
+      requestAnimationFrame(run); t1 = window.setTimeout(run, 120); t2 = window.setTimeout(run, 400);
     };
     document.addEventListener("focusin", onFocusIn);
-    return () => document.removeEventListener("focusin", onFocusIn);
+    return () => { document.removeEventListener("focusin", onFocusIn); window.clearTimeout(t1); window.clearTimeout(t2); };
   }, []); // A11Y-WCAG-1201-D3
   const [payBarShown, setPayBarShown] = useState(false);
+  useEffect(() => { if (!payBarShown) return; const id = requestAnimationFrame(() => a11yClearPayBar(payBarRef.current, document.activeElement)); return () => cancelAnimationFrame(id); }, [payBarShown]); // A11Y-WCAG-1201-D3 (2.4.11)
   useEffect(() => {
     if (loading || !state || paymentMethod === "paypal") { setPayBarShown(false); return; }
     const mq = window.matchMedia("(max-width: 639.98px)");
