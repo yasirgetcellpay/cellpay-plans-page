@@ -377,6 +377,9 @@ const AP_COPY = {
   },
 } as const;
 
+// ES-BROWSER-AP-OFFER-1201: browser language (navigator.language, else navigator.languages[0]) starts with "es". Display only; no storage, no network.
+const esBrowserLanguage = (): boolean => { try { const l = (typeof navigator !== "undefined" && (navigator.language || (navigator.languages && navigator.languages[0]))) || ""; return /^es(?:[-_]|$)/i.test(String(l)); } catch { return false; } }; // ES-BROWSER-AP-OFFER-1201
+
 const Checkout = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -434,11 +437,14 @@ const Checkout = () => {
   }, [state?.carrierSlug, state?.planId, lang]); // LYCA-SKU-FIX-1024
   // WORDING-1013: Metro, Boost and Cricket are bill payments -> "payment" wording in the Auto Pay offer (text only).
   const apBill = ["metropcs", "boost", "topup-crc"].includes(String(state?.carrierSlug || ""));
-  const apCopy = apBill
-    ? (lang === "es"
+  const apCopyFor = (l: "en" | "es") => apBill // ES-BROWSER-AP-OFFER-1201
+    ? (l === "es" // ES-BROWSER-AP-OFFER-1201
       ? { ...AP_COPY.es, offerTitle: "Pago automático: nunca se atrase en su pago (opcional)", offerBenefit: "Pagamos este número por usted cada mes, lo que ayuda a evitar pagos atrasados y cortes de servicio.", chargeInterim: "El pago automático paga este número con esta tarjeta. Se renueva cada mes en la fecha de su pago; cancele cuando quiera." }
       : { ...AP_COPY.en, offerTitle: "Auto Pay: never miss a payment (optional)", offerBenefit: "We pay this number for you every month, which helps avoid late payments and service cut-offs.", chargeInterim: "Auto Pay pays this number with this card. Renews monthly on your payment date, cancel anytime." })
-    : AP_COPY[lang === "es" ? "es" : "en"];
+    : AP_COPY[l]; // ES-BROWSER-AP-OFFER-1201
+  const apCopy = apCopyFor(lang === "es" ? "es" : "en"); // ES-BROWSER-AP-OFFER-1201
+  const apCopyEs = apCopyFor("es"); // ES-BROWSER-AP-OFFER-1201
+  const apEsOffer = lang === "en" && esBrowserLanguage(); // ES-BROWSER-AP-OFFER-1201: English checkout + Spanish browser only
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -3356,6 +3362,14 @@ const Checkout = () => {
                     {!autoPayMethodOk && (
                       <span className="block text-xs text-muted-foreground mt-1">{lang === "es" ? "El pago automático funciona con tarjeta, Apple Pay o Google Pay." : "Auto Pay works with card, Apple Pay or Google Pay."}</span>
                     )}{/* AUTOPAY-VISIBLE-1013 */}
+                    {apEsOffer && (
+                      <span data-testid="autopay-es-offer" lang="es" className="block mt-2 pt-2 border-t border-border">{/* ES-BROWSER-AP-OFFER-1201 */}
+                        <span data-testid="autopay-es-offer-title" className="block text-base font-extrabold text-foreground">{apCopyEs.offerTitle}</span>{/* ES-BROWSER-AP-OFFER-1201 */}
+                        <span data-testid="autopay-es-offer-how" className="block text-muted-foreground mt-1">{apCopyEs.offerHow}</span>{/* ES-BROWSER-AP-OFFER-1201 */}
+                        <a data-testid="autopay-es-offer-link" href={`/es/checkout${location.search}${location.hash}`} className="inline-block mt-1 py-1 underline font-semibold" style={{ color: brandTxt }} // ES-BROWSER-AP-OFFER-1201
+                          onClick={(e) => { e.preventDefault(); if (!state) return; const next = { ...state, smsOptIn: smsOptInRef.current === true }; writeCheckoutCtx(next); navigate(`/es/checkout${location.search}${location.hash}`, { state: next }); }}>Ver en español</a>{/* ES-BROWSER-AP-OFFER-1201 */}
+                      </span>
+                    )}{/* ES-BROWSER-AP-OFFER-1201 */}
                   </span>
                 </label>
 
