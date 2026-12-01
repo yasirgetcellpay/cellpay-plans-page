@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { AuthDialog } from "@/components/AuthDialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { t, useLang, type Language } from "@/lib/i18n";
+import { a11yFill, a11yOnDark } from "@/lib/a11yColor"; // A11Y-WCAG-1201-D4
 
 interface CarrierFooterProps {
   brandColor: string;
@@ -23,6 +24,8 @@ export const CarrierFooter = ({ brandColor, carrierName, textOnBrand = "text-pri
   // A11Y-WCAG-1201 A6: footer items that navigate are real links (same look; plain click still uses the router).
   const nav = (p: string) => ({ href: p, onClick: (e: MouseEvent<HTMLAnchorElement>) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; e.preventDefault(); navigate(p); } });
   const isEsFooter = lang === "es" || urlLang === "es"; // A11Y-WCAG-1201 B4
+  const headColor = a11yOnDark(brandColor, "#121212"); // A11Y-WCAG-1201-D4: column headings on bg-cellpay-dark
+  const barFill = a11yFill(brandColor); // A11Y-WCAG-1201-D4: retail bar fill (+ #111 text on light fills)
 
   return (
     <>
@@ -30,7 +33,7 @@ export const CarrierFooter = ({ brandColor, carrierName, textOnBrand = "text-pri
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-10 mb-10">
             <div>
-              <h2 className="font-bold mb-5 uppercase tracking-widest text-sm" style={{ color: brandColor }}>{tr.company}</h2>{/* A11Y-WCAG-1201 A3 */}
+              <h2 className="font-bold mb-5 uppercase tracking-widest text-sm" style={{ color: headColor }}>{tr.company}</h2>{/* A11Y-WCAG-1201 A3 */}{/* A11Y-WCAG-1201-D4 */}
               <ul className="space-y-3 text-sm">
                 <li><a {...nav("/about-us")} className="inline-block hover:text-primary-foreground">{tr.aboutUs}</a></li>
                 <li><a {...nav("/contact-us")} className="inline-block hover:text-primary-foreground">{tr.contactUs}</a></li>
@@ -39,7 +42,7 @@ export const CarrierFooter = ({ brandColor, carrierName, textOnBrand = "text-pri
               </ul>
             </div>
             <div>
-              <h2 className="font-bold mb-5 uppercase tracking-widest text-sm" style={{ color: brandColor }}>{tr.myAccount}</h2>{/* A11Y-WCAG-1201 A3 */}
+              <h2 className="font-bold mb-5 uppercase tracking-widest text-sm" style={{ color: headColor }}>{tr.myAccount}</h2>{/* A11Y-WCAG-1201 A3 */}{/* A11Y-WCAG-1201-D4 */}
               <ul className="space-y-3 text-sm">
                 {isLoggedIn ? (
                   <>
@@ -55,7 +58,7 @@ export const CarrierFooter = ({ brandColor, carrierName, textOnBrand = "text-pri
               </ul>
             </div>
             <div>
-              <h2 className="font-bold mb-5 uppercase tracking-widest text-sm" style={{ color: brandColor }}>{tr.legal}</h2>{/* A11Y-WCAG-1201 A3 */}
+              <h2 className="font-bold mb-5 uppercase tracking-widest text-sm" style={{ color: headColor }}>{tr.legal}</h2>{/* A11Y-WCAG-1201 A3 */}{/* A11Y-WCAG-1201-D4 */}
               <ul className="space-y-3 text-sm">
                 <li><a {...nav(privacyPath)} className="inline-block hover:text-primary-foreground">{tr.privacyPolicy}</a></li>
                 <li><a {...nav(isEsFooter ? "/es/accesibilidad" : "/accessibility")} className="inline-block hover:text-primary-foreground">{isEsFooter ? "Accesibilidad" : "Accessibility"}</a></li>{/* A11Y-WCAG-1201 B4 */}
@@ -75,7 +78,7 @@ export const CarrierFooter = ({ brandColor, carrierName, textOnBrand = "text-pri
           </div>
         </div>
       </footer>
-      <div className={`${textOnBrand} py-3 text-[10px] md:text-xs`} style={{ backgroundColor: brandColor }}>
+      <div className={`${textOnBrand} py-3 text-[10px] md:text-xs`} style={textOnBrand === "text-primary-foreground" ? { backgroundColor: barFill.bg, color: barFill.fg } : { backgroundColor: brandColor }}>{/* A11Y-WCAG-1201-D4 */}
         <div className="max-w-7xl mx-auto px-4 text-center leading-relaxed">
           {tr.retailDisclaimer}{" "}
           <a href="/terms-and-conditions" className="underline font-bold ml-1">{tr.viewFullTerms}</a>

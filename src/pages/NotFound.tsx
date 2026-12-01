@@ -2,6 +2,9 @@ import { useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import { applySeoHead } from "@/lib/seo";
 import cellpayLogo from "@/assets/cellpay-logo.svg";
+import { a11yFill, a11yText } from "@/lib/a11yColor"; // A11Y-WCAG-1201-D4
+const NF_FILL = a11yFill("#55bb25"); // A11Y-WCAG-1201-D4: home button (bg-primary) behind white text
+const NF_LINK = a11yText("#55bb25", "#f5f5f5"); // A11Y-WCAG-1201-D4: help links on bg-background
 
 // GO-LANDERS-1007: popular pay pages + help links for the not-found page (EN + ES). Display only.
 const NF_CARRIERS: Array<[string, string]> = [
@@ -61,7 +64,7 @@ const NotFound = () => {
           La página que busca no está aquí. Puede que se haya movido.
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <a href="/" className="inline-flex h-11 items-center rounded-lg bg-primary px-5 font-bold text-primary-foreground hover:opacity-90">
+          <a href="/" className="inline-flex h-11 items-center rounded-lg bg-primary px-5 font-bold text-primary-foreground hover:opacity-90" style={{ backgroundColor: NF_FILL.bg, color: NF_FILL.fg }}>{/* A11Y-WCAG-1201-D4 */}
             Go to the home page
           </a>
           <a href="/es" lang="es" className="inline-flex h-11 items-center rounded-lg border border-border bg-card px-5 font-bold text-foreground hover:bg-muted">
@@ -79,8 +82,8 @@ const NotFound = () => {
           ))}
         </ul>
         <p className="mt-8 text-sm text-muted-foreground">
-          Need help? <a href="/faq" className="text-primary underline">FAQ</a> ·{" "}
-          <a href="/contact-us" className="text-primary underline">Contact us</a>
+          Need help? <a href="/faq" className="text-primary underline" style={{ color: NF_LINK }}>FAQ</a> ·{" "}{/* A11Y-WCAG-1201-D4 */}
+          <a href="/contact-us" className="text-primary underline" style={{ color: NF_LINK }}>Contact us</a>{/* A11Y-WCAG-1201-D4 */}
         </p>
       </main>
     </div>

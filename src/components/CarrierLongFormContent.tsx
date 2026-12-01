@@ -7,6 +7,7 @@ import {
 import { Phone, DollarSign, CreditCard, CheckCircle2 } from "lucide-react";
 // PAYCOPY-1008: shared payment list (follows src/config/paymentFlags.ts)
 import { payWith, payBrands } from "@/content/paymentMethods";
+import { a11yText } from "@/lib/a11yColor"; // A11Y-WCAG-1201-D4
 
 /**
  * Generic long-form content block used by carrier pages that need
@@ -104,7 +105,7 @@ export const CarrierLongFormContent = ({
             >
               <h3
                 className="text-sm sm:text-base font-bold"
-                style={{ color: brandColor }}
+                style={{ color: a11yText(brandColor) }} // A11Y-WCAG-1201-D4
               >
                 {p.name}
               </h3>
@@ -126,7 +127,7 @@ export const CarrierLongFormContent = ({
             <AccordionItem key={i} value={`${idPrefix}-faq-${i}`}>
               <AccordionTrigger
                 className="text-left font-bold text-foreground"
-                style={{ color: brandColor }}
+                style={{ color: a11yText(brandColor, "#f5f5f5") }} // A11Y-WCAG-1201-D4
               >
                 {f.q}
               </AccordionTrigger>

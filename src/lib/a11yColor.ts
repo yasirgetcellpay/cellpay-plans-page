@@ -1,4 +1,4 @@
-// A11Y-WCAG-1201-D3 B3: WCAG AA (1.4.3) colors derived from a carrier brand color. Checkout only. Pure functions, no dependencies.
+// A11Y-WCAG-1201-D3 B3: WCAG AA (1.4.3) colors derived from a carrier brand color. Pure functions, no dependencies. // A11Y-WCAG-1201-D4: also landers, home, carrier pages, footer bars
 // Brand colors arrive as "#rrggbb", "#rgb", "rgb(...)" or "hsl(h,s%,l%)". Unknown formats and colors that already pass are returned unchanged.
 type RGB = [number, number, number];
 const WHITE: RGB = [255, 255, 255];
@@ -34,18 +34,29 @@ const lin = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.po
 const lum = ([r, g, b]: RGB) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 export const contrastRatio = (a: RGB, b: RGB) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 const hex = (c: RGB) => "#" + c.map((x) => x.toString(16).padStart(2, "0")).join("");
-/** Same hue and saturation, lower lightness, until white reaches 4.6:1 against it. */
-function darken(c: RGB): string {
+/** Same hue and saturation, lower lightness, until `against` (default white) reaches 4.6:1 against it. A11Y-WCAG-1201-D4 */
+function darken(c: RGB, against: RGB = WHITE): string { // A11Y-WCAG-1201-D4: optional `against`; default keeps D3 results
   const [h, s, l] = rgbToHsl(c);
-  for (let L = Math.floor(l); L >= 0; L -= 1) { const x = hslToRgb(h, s, L); if (contrastRatio(x, WHITE) >= TARGET) return hex(x); }
+  for (let L = Math.floor(l); L >= 0; L -= 1) { const x = hslToRgb(h, s, L); if (contrastRatio(x, against) >= TARGET) return hex(x); } // A11Y-WCAG-1201-D4
   return "#111111";
 }
-/** Brand-colored text on a white/light background. Unchanged when it already passes 4.5:1. */
-export function a11yText(c: string): string {
+/** Brand-colored text on a white/light background (`bg`, default white). Unchanged when it already passes 4.5:1. A11Y-WCAG-1201-D4 */
+export function a11yText(c: string, bg: string = "#ffffff"): string { // A11Y-WCAG-1201-D4: optional bg; omitted = unchanged D3 result
   const p = parseColor(c);
-  if (!p || contrastRatio(p, WHITE) >= AA) return c;
-  return darken(p);
+  const b = parseColor(bg) ?? WHITE; // A11Y-WCAG-1201-D4
+  if (!p || contrastRatio(p, b) >= AA) return c; // A11Y-WCAG-1201-D4
+  return darken(p, b); // A11Y-WCAG-1201-D4
 }
+/** A11Y-WCAG-1201-D4: brand-colored text on a dark background (`bg`, default #121212). Unchanged when it already passes 4.5:1;
+ *  otherwise the same hue and saturation with higher lightness until it reaches 4.6:1. A11Y-WCAG-1201-D4 */
+export function a11yOnDark(c: string, bg: string = "#121212"): string { // A11Y-WCAG-1201-D4
+  const p = parseColor(c); // A11Y-WCAG-1201-D4
+  const b = parseColor(bg) ?? [18, 18, 18] as RGB; // A11Y-WCAG-1201-D4
+  if (!p || contrastRatio(p, b) >= AA) return c; // A11Y-WCAG-1201-D4
+  const [h, s, l] = rgbToHsl(p); // A11Y-WCAG-1201-D4
+  for (let L = Math.ceil(l); L <= 100; L += 1) { const x = hslToRgb(h, s, L); if (contrastRatio(x, b) >= TARGET) return hex(x); } // A11Y-WCAG-1201-D4
+  return "#ffffff"; // A11Y-WCAG-1201-D4
+} // A11Y-WCAG-1201-D4
 /** A brand fill behind white text. Unchanged when white passes 4.5:1. Light fills (#111 at >= 7.9:1, e.g. Straight Talk lime, H2O, Net10)
  *  keep the brand fill and switch the text to #111; other fills get a darker shade of the same hue and keep white text. */
 export function a11yFill(c: string): { bg: string; fg?: string } {

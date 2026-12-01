@@ -29,6 +29,9 @@ import { feeCopy1019 } from "@/lib/feeCopy1019"; // METRO-FEECOPY-1019
 import { takeCheckoutPrefill } from "@/lib/checkoutResume";
 import { t, type Language } from "@/lib/i18n";
 import cellpayLogo from "@/assets/cellpay-logo.svg";
+import { a11yFill, a11yText } from "@/lib/a11yColor"; // A11Y-WCAG-1201-D4
+const PRIMARY_FILL = a11yFill("#55bb25"); // A11Y-WCAG-1201-D4: shadcn Button (bg-primary) fill behind white text
+const okGreen = a11yText("#55bb25"); // A11Y-WCAG-1201-D4: "✓ Paying" line on bg-card
 import {
   Accordion,
   AccordionContent,
@@ -588,6 +591,9 @@ const GoLander = ({
   };
 
   const bc = brandColor;
+  const bcFill = a11yFill(bc); // A11Y-WCAG-1201-D4: hero band, pay buttons (white text, or #111 on light fills)
+  const bcFillStyle = { backgroundColor: bcFill.bg, color: bcFill.fg }; // A11Y-WCAG-1201-D4: color undefined = class color (white) kept
+  const bcFaq = a11yText(bc, "#f5f5f5"); // A11Y-WCAG-1201-D4: FAQ questions on bg-background
   // GO-COPY-1008: trust line (no email-receipt claim: no project code sends a receipt). Boost: no phone call needed.
   const tagline = lpx?.subline ?? (isEs ? "Sin cuenta. Pague por usted o por otra persona." : "No login. Pay for yourself or someone else.");
   const noCallLine =
@@ -694,7 +700,7 @@ const GoLander = ({
                 className="h-[28px] sm:h-[36px] w-auto object-contain"
               />
             ) : (
-              <span className="text-lg font-extrabold" style={{ color: bc }}>
+              <span className="text-lg font-extrabold" style={{ color: a11yText(bc) }}>{/* A11Y-WCAG-1201-D4 */}
                 {carrierName}
               </span>
             )}
@@ -704,19 +710,19 @@ const GoLander = ({
 
       <main id="main" className="flex flex-col flex-1">{/* A11Y-WCAG-1201 A2: flex column keeps the old flex-item layout */}
       {phoneErr && <span id="go-phone-error" className="sr-only">{phoneErr}</span>}{/* A11Y-WCAG-1201 A9 */}
-      <section style={{ backgroundColor: bc }} className="text-primary-foreground">
+      <section style={bcFillStyle} className="text-primary-foreground">{/* A11Y-WCAG-1201-D4 */}
         <div className="max-w-7xl mx-auto px-5 py-3 sm:py-4 text-center">
           <h1 className="text-lg sm:text-xl md:text-2xl font-extrabold leading-snug">{lpx?.h1 ?? h1}</h1>
-          {leadBlock && <p className="text-xs sm:text-sm opacity-90 mt-1 font-semibold">{"AT&T Prepaid pay bill for any plan here."}</p>}{/* GO-ATT-PLAN-LINE-1119: EN /go/att only, between H1 and hero p */}
+          {leadBlock && <p className="text-xs sm:text-sm mt-1 font-semibold">{"AT&T Prepaid pay bill for any plan here."}</p>}{/* GO-ATT-PLAN-LINE-1119: EN /go/att only, between H1 and hero p */}{/* A11Y-WCAG-1201-D4 */}
           {(leadBlock || cricketLead) ? ( // GO-ATT-LCP-1111B // GO-CRICKET-LCP-1118
-            <p className="text-xs sm:text-sm opacity-90 mt-1" style={{ paddingBottom: "0.5rem" }}>{/* GO-ATT-LCP-1111B */}
+            <p className="text-xs sm:text-sm mt-1" style={{ paddingBottom: "0.5rem" }}>{/* GO-ATT-LCP-1111B */}{/* A11Y-WCAG-1201-D4 */}
               {tagline}
               <br />{/* GO-ATT-LCP-1111B */}
               {goCarrierSentence(carrierSlug, "en", faqName)}{/* GO-ATT-LCP-1111B */}
               {esHref && (<><br /><a href={esHref} lang="es" hrefLang="es" className="font-semibold underline underline-offset-2">En español</a></>)}{/* GO-ATT-LCP-1111B */}
             </p>
           ) : boostLead ? ( // GO-BOOST-LCP-1112
-            <p className="text-xs sm:text-sm opacity-90 mt-1" style={{ paddingBottom: "0.75rem" }}>{/* GO-BOOST-LCP-1112 */}
+            <p className="text-xs sm:text-sm mt-1" style={{ paddingBottom: "0.75rem" }}>{/* GO-BOOST-LCP-1112 */}{/* A11Y-WCAG-1201-D4 */}
               {tagline}
               <br />
               {goCarrierSentence(carrierSlug, "en", faqName)}
@@ -725,14 +731,14 @@ const GoLander = ({
               {esHref && (<><br /><a href={esHref} lang="es" hrefLang="es" className="font-semibold underline underline-offset-2">En español</a></>)}
             </p>
           ) : (esH2oLead || esCricketLead) ? ( // ES-GO-MERGED-LEAD-1117 // GO-CRICKET-LCP-1118
-            <p className="text-xs sm:text-sm opacity-90 mt-1" style={{ paddingBottom: "0.25rem" }}>{/* ES-GO-MERGED-LEAD-1117 */}
+            <p className="text-xs sm:text-sm mt-1" style={{ paddingBottom: "0.25rem" }}>{/* ES-GO-MERGED-LEAD-1117 */}{/* A11Y-WCAG-1201-D4 */}
               {tagline}
               <br />
               {goCarrierSentence(carrierSlug, "es", faqName)}
             </p>
           ) : ( // GO-ATT-LCP-1111B
             <>{/* GO-ATT-LCP-1111B */}
-            <p className="text-xs sm:text-sm opacity-90 mt-1">{tagline}</p>
+            <p className="text-xs sm:text-sm mt-1">{tagline}</p>{/* A11Y-WCAG-1201-D4: opacity-90 removed */}
             {metroFirstScreen && ( // METRO-FIRSTSCREEN-1023b
               <div className="max-w-[280px] sm:max-w-[420px] mx-auto mt-3 text-center">{/* // METRO-FIRSTSCREEN-1023b */}
                 <label htmlFor="go-phone-input" className="block text-xs sm:text-sm font-bold mb-1.5">{/* // METRO-FIRSTSCREEN-1023b */}
@@ -744,7 +750,7 @@ const GoLander = ({
                 </div>{/* // METRO-FIRSTSCREEN-1023b */}
               </div> // METRO-FIRSTSCREEN-1023b
             )}
-            <p className="text-xs sm:text-sm opacity-90 mt-1">{goCarrierSentence(carrierSlug, isEs ? "es" : "en", faqName)}</p>
+            <p className="text-xs sm:text-sm mt-1">{goCarrierSentence(carrierSlug, isEs ? "es" : "en", faqName)}</p>{/* A11Y-WCAG-1201-D4: opacity-90 removed */}
             {noCallLine && <p className="text-xs sm:text-sm font-bold mt-1">{noCallLine}</p>}
             {esHref && (
               <p className="text-xs sm:text-sm mt-1">
@@ -802,7 +808,7 @@ const GoLander = ({
           </div>
           <div className="w-full max-w-[420px] mx-auto px-4 pb-24 sm:pb-8">
             <div className="flex justify-center">{/* STICKY-CONSENT-CLEAR-1118: in-page Pay also on mobile (was hidden sm:flex) */}
-              <button type="button" disabled className="h-[48px] px-14 rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-lg transition-colors active:scale-[0.97] inline-flex items-center justify-center gap-2" style={{ backgroundColor: bc }}>
+              <button type="button" disabled className="h-[48px] px-14 rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-lg transition-colors active:scale-[0.97] inline-flex items-center justify-center gap-2" style={bcFillStyle}>{/* A11Y-WCAG-1201-D4 */}
                 {tr.payNow}
               </button>
             </div>
@@ -816,7 +822,7 @@ const GoLander = ({
               <p className="text-[10px] text-muted-foreground">{tr.total}</p>
               <p className="text-base font-extrabold text-foreground">$—</p>
             </div>
-            <button type="button" disabled className="flex-[2] h-[46px] rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-sm transition-colors active:scale-[0.97] inline-flex items-center justify-center gap-2" style={{ backgroundColor: bc }}>
+            <button type="button" disabled className="flex-[2] h-[46px] rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-sm transition-colors active:scale-[0.97] inline-flex items-center justify-center gap-2" style={bcFillStyle}>{/* A11Y-WCAG-1201-D4 */}
               {tr.payNow}
             </button>
           </div>
@@ -825,7 +831,7 @@ const GoLander = ({
             <Accordion type="single" collapsible className="w-full">
               {faqs.map((faq, i) => (
                 <AccordionItem key={i} value={`go-faq-${i}`}>
-                  <AccordionTrigger className="text-left font-bold text-foreground" style={{ color: bc }}>
+                  <AccordionTrigger className="text-left font-bold text-foreground" style={{ color: bcFaq }}>{/* A11Y-WCAG-1201-D4 */}
                     {faq.q}
                   </AccordionTrigger>
                   <AccordionContent className="text-muted-foreground">{faq.a}</AccordionContent>
@@ -868,7 +874,7 @@ const GoLander = ({
               </>}{/* // METRO-FIRSTSCREEN-1023b */}
               {lineNote && <p className="text-[10px] sm:text-xs text-muted-foreground mb-2 -mt-2">{lineNote}</p>}
               {phoneDigits.length === 10 && (
-                <p className="text-[10px] sm:text-xs text-cellpay-green font-semibold mb-2 -mt-1">
+                <p className="text-[10px] sm:text-xs text-cellpay-green font-semibold mb-2 -mt-1" style={{ color: okGreen }}>{/* A11Y-WCAG-1201-D4 */}
                   ✓ {isEs ? (goUsesPayWording(carrierSlug) ? "Pagando" : carrierSlug === "tmobile" ? "Procesando" : tr.refilling) : "Paying" /* // SPEC-GO-EN-REFILL-1110 */}: {phone}
                 </p>
               )}
@@ -919,7 +925,7 @@ const GoLander = ({
                       onClick={handlePay}
                       disabled={verifying || ultraSmart.paused || (ultraSmart.noHistory && !ultraSmart.acknowledged)} // ULTRA-SMART-PREVENT-1024
                       className="mt-3 w-full h-10 sm:h-11 rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-sm sm:text-base transition-colors active:scale-[0.97] inline-flex items-center justify-center gap-2"
-                      style={{ backgroundColor: bc }}
+                      style={bcFillStyle} // A11Y-WCAG-1201-D4
                     >
                       {verifying && <Loader2 className="h-4 w-4 animate-spin" />}
                       {verifying ? tr.verifying : tr.payNow}
@@ -982,7 +988,7 @@ const GoLander = ({
                       onClick={handlePay}
                       disabled={verifying || ultraSmart.paused || (ultraSmart.noHistory && !ultraSmart.acknowledged)} // ULTRA-SMART-PREVENT-1024
                       className="mt-3 w-full h-10 sm:h-11 rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-sm sm:text-base transition-colors active:scale-[0.97] inline-flex items-center justify-center gap-2"
-                      style={{ backgroundColor: bc }}
+                      style={bcFillStyle} // A11Y-WCAG-1201-D4
                     >
                       {verifying && <Loader2 className="h-4 w-4 animate-spin" />}
                       {verifying ? tr.verifying : tr.payNow}
@@ -995,7 +1001,7 @@ const GoLander = ({
               )}
 
               {metroFirstScreen && ( // METRO-FIRSTSCREEN-1023b
-                <Button type="button" onClick={handlePay} disabled={loading || verifying} className="mt-3 w-full h-10 sm:h-11 whitespace-normal font-bold text-sm sm:text-base">{/* // METRO-FIRSTSCREEN-1023b */}
+                <Button type="button" onClick={handlePay} disabled={loading || verifying} className="mt-3 w-full h-10 sm:h-11 whitespace-normal font-bold text-sm sm:text-base" style={{ backgroundColor: PRIMARY_FILL.bg, color: PRIMARY_FILL.fg }}>{/* A11Y-WCAG-1201-D4 */}{/* // METRO-FIRSTSCREEN-1023b */}
                   {loading && metroFirstScreen && !hasRangeBelow && <Loader2 className="h-6 w-6 animate-spin" />}{/* CLS-FIX-1124-v2 */}
                   {verifying && <Loader2 className="h-4 w-4 animate-spin" />}{/* // METRO-FIRSTSCREEN-1023b */}
                   {verifying ? tr.verifying : (firstScreenCta ?? (isEs ? "Pague su factura de Metro PCS" : "Pay Metro PCS Bill"))}{/* // METRO-FIRSTSCREEN-1023b // FIRSTSCREEN-PAY-EXTEND-1026 */}
@@ -1038,7 +1044,7 @@ const GoLander = ({
                   onClick={handlePay}
                   disabled={verifying || !rangeAmountValid || ultraSmart.paused || (ultraSmart.noHistory && !ultraSmart.acknowledged)} // ULTRA-SMART-PREVENT-1024
                   className="h-[48px] px-14 rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-lg transition-colors active:scale-[0.97] inline-flex items-center justify-center gap-2"
-                  style={{ backgroundColor: bc }}
+                  style={bcFillStyle} // A11Y-WCAG-1201-D4
                 >
                   {verifying && <Loader2 className="h-4 w-4 animate-spin" />}
                   {verifying ? tr.verifying : tr.payNow}
@@ -1065,7 +1071,7 @@ const GoLander = ({
                 onClick={handlePay}
                 disabled={verifying || !rangeAmountValid || ultraSmart.paused || (ultraSmart.noHistory && !ultraSmart.acknowledged)} // ULTRA-SMART-PREVENT-1024
                 className="flex-[2] h-[46px] rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-sm transition-colors active:scale-[0.97] inline-flex items-center justify-center gap-2"
-                style={{ backgroundColor: bc }}
+                style={bcFillStyle} // A11Y-WCAG-1201-D4
               >
                 {verifying && <Loader2 className="h-4 w-4 animate-spin" />}
                 {verifying ? tr.verifying : tr.payNow}
@@ -1083,7 +1089,7 @@ const GoLander = ({
                 <AccordionItem key={i} value={`go-faq-${i}`}>
                   <AccordionTrigger
                     className="text-left font-bold text-foreground"
-                    style={{ color: bc }}
+                    style={{ color: bcFaq }} // A11Y-WCAG-1201-D4
                   >
                     {faq.q}
                   </AccordionTrigger>

@@ -31,6 +31,9 @@ import { infoMainHtml } from "./src/content/infoPages";
 import { HUB_PAGES, HUB_PATHS, hubJsonLd, hubStaticHtml } from "./src/content/payHub";
 // SWITCHER-1014: carrier-switcher pages head, first screen and JSON-LD.
 import { SW_PAGES, swJsonLd, swStaticHtml } from "./src/content/switcher";
+import { a11yFill, a11yText } from "./src/lib/a11yColor"; // A11Y-WCAG-1201-D4: same WCAG AA colors as the React pages
+// A11Y-WCAG-1201-D4: inline style for a brand fill behind white text (darker shade, or #111 text on light fills); identical to the hydrated pages
+const d4Fill = (c: string): string => { const f = a11yFill(c); return "background-color:" + f.bg + (f.fg ? ";color:" + f.fg : ""); }; // A11Y-WCAG-1201-D4
 
 /**
  * Lovable's static host returns 404 for any URL ending in `.html` (it treats it
@@ -1371,7 +1374,7 @@ const htmlAliasPlugin = (): Plugin => ({
         .map(
           (q) =>
             `<div data-state="closed" data-orientation="vertical" class="border-b"><h3 data-orientation="vertical" data-state="closed" class="flex">` +
-            `<button type="button" aria-expanded="false" data-state="closed" data-orientation="vertical" class="flex flex-1 items-center justify-between py-4 transition-all hover:underline [&[data-state=open]>svg]:rotate-180 text-left font-bold text-foreground" style="color:${color}">` +
+            `<button type="button" aria-expanded="false" data-state="closed" data-orientation="vertical" class="flex flex-1 items-center justify-between py-4 transition-all hover:underline [&[data-state=open]>svg]:rotate-180 text-left font-bold text-foreground" style="color:${a11yText(color, "#f5f5f5")}">` + // A11Y-WCAG-1201-D4
             `${escAttr(q)}<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down h-4 w-4 shrink-0 transition-transform duration-200"><path d="m6 9 6 6 6-6"></path></svg></button></h3></div>`
         )
         .join("");
@@ -1388,10 +1391,10 @@ const htmlAliasPlugin = (): Plugin => ({
         `<p class="text-[10px] sm:text-xs text-muted-foreground mt-2">${s.help}</p>` +
         `</div></div>` +
         `<div class="max-w-[420px] mx-auto px-4 pb-24 sm:pb-8"><div class="flex justify-center">` + // STICKY-CONSENT-CLEAR-1118: in-page Pay also on mobile
-        `<button type="button" disabled class="h-[48px] px-14 rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-lg transition-colors active:scale-[0.97] inline-flex items-center justify-center gap-2" style="background-color:${color}">${s.pay}</button></div></div>` +
+        `<button type="button" disabled class="h-[48px] px-14 rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-lg transition-colors active:scale-[0.97] inline-flex items-center justify-center gap-2" style="${d4Fill(color)}">${s.pay}</button></div></div>` + // A11Y-WCAG-1201-D4
         `<div data-help-dock-slot="" class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-card border-t border-border shadow-[0_-4px_12px_rgba(0,0,0,0.08)] pl-3 pr-[72px] py-2 flex items-center gap-2" style="padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 0.5rem);visibility:hidden;opacity:0;pointer-events:none">` + // STICKY-CONSENT-CLEAR-1118: shell bar (Pay disabled) hidden
         `<div class="flex-1 text-left leading-tight"><p class="text-[10px] text-muted-foreground">Total</p><p class="text-base font-extrabold text-foreground">$—</p></div>` +
-        `<button type="button" disabled class="flex-[2] h-[46px] rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-sm transition-colors active:scale-[0.97] inline-flex items-center justify-center gap-2" style="background-color:${color}">${s.pay}</button></div>` +
+        `<button type="button" disabled class="flex-[2] h-[46px] rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-sm transition-colors active:scale-[0.97] inline-flex items-center justify-center gap-2" style="${d4Fill(color)}">${s.pay}</button></div>` + // A11Y-WCAG-1201-D4
         `<section class="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8">` +
         `<h2 class="text-xl sm:text-2xl font-extrabold text-foreground mb-4 text-left">${s.faq}</h2>` +
         `<div class="w-full" data-orientation="vertical">${faqItems}</div></section>`
@@ -1548,7 +1551,7 @@ const htmlAliasPlugin = (): Plugin => ({
         `</div></div>`;
       const carrier = logo
         ? `<img src="${escAttr(logo)}" alt="${escAttr(look.name)} logo"${logoDims(look.logo) || ' width="94" height="28"'} class="h-[28px] sm:h-[36px] w-auto object-contain">`
-        : `<span class="text-lg font-extrabold" style="color:${look.color}">${escAttr(look.name)}</span>`;
+        : `<span class="text-lg font-extrabold" style="color:${a11yText(look.color)}">${escAttr(look.name)}</span>`; // A11Y-WCAG-1201-D4
       return (
         `<div id="root" data-go-prerender="1">` +
         `<div class="min-h-screen bg-background font-sans antialiased flex flex-col">` +
@@ -1559,21 +1562,21 @@ const htmlAliasPlugin = (): Plugin => ({
         `<span class="text-muted-foreground text-sm hidden sm:inline">·</span>` +
         carrier +
         `</div></div></header>` +
-        `<section class="text-primary-foreground" style="background-color:${look.color}">` +
+        `<section class="text-primary-foreground" style="${d4Fill(look.color)}">` + // A11Y-WCAG-1201-D4
         `<div class="max-w-7xl mx-auto px-5 py-3 sm:py-4 text-center">` +
         `<h1 class="text-lg sm:text-xl md:text-2xl font-extrabold leading-snug">${escAttr(content.h1)}</h1>` +
-        ((!isEs && slug === "att" && !noCallLine) ? `<p class="text-xs sm:text-sm opacity-90 mt-1 font-semibold">AT&amp;T Prepaid pay bill for any plan here.</p>` : "") + // GO-ATT-PLAN-LINE-1119: EN /go/att shell only, same markup as GoLander
+        ((!isEs && slug === "att" && !noCallLine) ? `<p class="text-xs sm:text-sm mt-1 font-semibold">AT&amp;T Prepaid pay bill for any plan here.</p>` : "") + // GO-ATT-PLAN-LINE-1119: EN /go/att shell only, same markup as GoLander // A11Y-WCAG-1201-D4
         (!isEs && slug === "boost" && noCallLine // GO-BOOST-LCP-1112: one static lead block, same as GoLander boostLead
-          ? `<p class="text-xs sm:text-sm opacity-90 mt-1" style="padding-bottom:0.75rem">${tagline}<br>${goStaticSentence(route)}<br><span class="font-bold">${noCallLine}</span><br><a href="${escAttr(esHref as string)}" lang="es" hreflang="es" class="font-semibold underline underline-offset-2">En español</a></p>` // GO-BOOST-LCP-1112
+          ? `<p class="text-xs sm:text-sm mt-1" style="padding-bottom:0.75rem">${tagline}<br>${goStaticSentence(route)}<br><span class="font-bold">${noCallLine}</span><br><a href="${escAttr(esHref as string)}" lang="es" hreflang="es" class="font-semibold underline underline-offset-2">En español</a></p>` // GO-BOOST-LCP-1112 // A11Y-WCAG-1201-D4
           : (!isEs && (slug === "att" || slug === "simple-mobile" || slug === "metro" || slug === "tmobile" || slug === "verizon" || slug === "straight-talk" || slug === "h2o" || slug === "ultra" || slug === "cricket") && !noCallLine // GO-ATT-LCP-1111B // GO-SM-LCP-1112: same static lead block for EN /go/simple-mobile (shell only) // GO-METRO-LCP-1112: same, EN /go/metro (shell only) // GO-TMOBILE-LCP-1112 // GO-VERIZON-LCP-1112 // GO-ST-LCP-1112 // GO-H2O-LCP-1112 // GO-ULTRA-LCP-1113 // GO-CRICKET-LCP-1118
-          ? `<p class="text-xs sm:text-sm opacity-90 mt-1" style="padding-bottom:0.5rem">${tagline}<br>${goStaticSentence(route)}<br><a href="${escAttr(esHref as string)}" lang="es" hreflang="es" class="font-semibold underline underline-offset-2">En español</a></p>` // GO-ATT-LCP-1111B
+          ? `<p class="text-xs sm:text-sm mt-1" style="padding-bottom:0.5rem">${tagline}<br>${goStaticSentence(route)}<br><a href="${escAttr(esHref as string)}" lang="es" hreflang="es" class="font-semibold underline underline-offset-2">En español</a></p>` // GO-ATT-LCP-1111B // A11Y-WCAG-1201-D4
           : (isEs && (slug === "tmobile" || slug === "simple-mobile" || slug === "verizon" || slug === "att" || slug === "ultra" || slug === "metro" || slug === "h2o" || slug === "cricket") && !noCallLine // GO-ES-LCP-1113: one static lead block for ES T-Mobile / Simple Mobile (shell only, no language link) // GO-ES-VZ-ATT-LCP-1114: + ES Verizon / AT&T // GO-ES-ULTRA-LCP-1115: + ES Ultra // ES-GO-MERGED-LEAD-1117: + ES Metro / H2O // GO-CRICKET-LCP-1118
-          ? `<p class="text-xs sm:text-sm opacity-90 mt-1" style="padding-bottom:0.25rem">${tagline}<br>${goStaticSentence(route)}</p>` // GO-ES-LCP-1113
+          ? `<p class="text-xs sm:text-sm mt-1" style="padding-bottom:0.25rem">${tagline}<br>${goStaticSentence(route)}</p>` // GO-ES-LCP-1113 // A11Y-WCAG-1201-D4
           : (isEs && slug === "boost" && noCallLine // GO-ES-BOOST-LCP-1113: one static lead block for ES Boost (shell only, no language link; bold no-call line kept as a span)
-          ? `<p class="text-xs sm:text-sm opacity-90 mt-1" style="padding-bottom:0.25rem">${tagline}<br>${goStaticSentence(route)}<br><span class="font-bold">${noCallLine}</span></p>` // GO-ES-BOOST-LCP-1113
+          ? `<p class="text-xs sm:text-sm mt-1" style="padding-bottom:0.25rem">${tagline}<br>${goStaticSentence(route)}<br><span class="font-bold">${noCallLine}</span></p>` // GO-ES-BOOST-LCP-1113 // A11Y-WCAG-1201-D4
           : ( // GO-ATT-LCP-1111B
-          `<p class="text-xs sm:text-sm opacity-90 mt-1">${tagline}</p>` +
-          (goStaticSentence(route) ? `<p class="text-xs sm:text-sm opacity-90 mt-1">${goStaticSentence(route)}</p>` : "") +
+          `<p class="text-xs sm:text-sm mt-1">${tagline}</p>` + // A11Y-WCAG-1201-D4
+          (goStaticSentence(route) ? `<p class="text-xs sm:text-sm mt-1">${goStaticSentence(route)}</p>` : "") + // A11Y-WCAG-1201-D4
           (noCallLine ? `<p class="text-xs sm:text-sm font-bold mt-1">${noCallLine}</p>` : "") +
           (esHref
             ? `<p class="text-xs sm:text-sm mt-1"><a href="${escAttr(esHref)}" lang="es" hreflang="es" class="font-semibold underline underline-offset-2">En español</a></p>`
@@ -1586,7 +1589,7 @@ const htmlAliasPlugin = (): Plugin => ({
           : (goLcpCardScreen(slug, isEs, look) ?? // GO-LANDER-LCP-1124
             (`<div class="flex justify-center items-start py-16 flex-1 min-h-screen">` +
             `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-loader-circle h-10 w-10 animate-spin text-muted-foreground"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>` +
-            `</div>`)) + (esApBelow ? apCardHtml : "") + goStaticFaqHtml(route, look.color)) + // GO-ES-VZ-ATT-LCP-1114-v2
+            `</div>`)) + (esApBelow ? apCardHtml : "") + goStaticFaqHtml(route, a11yText(look.color, "#f5f5f5"))) + // GO-ES-VZ-ATT-LCP-1114-v2 // A11Y-WCAG-1201-D4
         `</div></div>`
       );
     };
@@ -1649,10 +1652,10 @@ const htmlAliasPlugin = (): Plugin => ({
         `<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><div class="relative flex justify-center h-14 sm:h-20 items-center">` +
         `<img src="${escAttr(logo)}" alt="Verizon Prepaid logo"${logoDims("verizon-logo.png")} class="h-[32px] sm:h-[44px] w-auto object-contain">` +
         `</div></div></nav>` +
-        `<section class="text-primary-foreground" style="background-color:rgb(230,0,0)">` +
+        `<section class="text-primary-foreground" style="${d4Fill("rgb(230,0,0)")}">` + // A11Y-WCAG-1201-D4
         `<div class="max-w-7xl mx-auto px-5 py-3 sm:px-6 lg:px-8 text-center">` +
         `<h1 class="text-xl md:text-2xl font-extrabold">${escAttr(vzHero.h1)}</h1>` +
-        `<p class="text-sm opacity-90 mt-1">${escAttr(vzHero.sub)}</p>` +
+        `<p class="text-sm mt-1">${escAttr(vzHero.sub)}</p>` + // A11Y-WCAG-1201-D4
         `</div></section>` +
         `<div class="max-w-[420px] mx-auto px-4 pt-3">` +
         `<p class="bg-card rounded-xl border border-border px-3 py-2.5 text-xs text-foreground leading-relaxed text-center">${verizonTrustLine(isEs ? "es" : "en")}</p>` +
@@ -1732,7 +1735,7 @@ const htmlAliasPlugin = (): Plugin => ({
           `<button type="button" tabindex="-1" class="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 p-1.5 sm:p-2 rounded-full hover:bg-muted transition-colors text-foreground" aria-label="Go back"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left h-5 w-5 sm:h-6 sm:w-6"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg></button>` +
           `<img src="${escAttr(logo)}" alt="AT&amp;T Prepaid"${logoDims("att-prepaid-logo.webp")} class="h-[32px] sm:h-[44px] w-auto object-contain">` +
           `</div></div></nav>` +
-          `<section class="text-primary-foreground" style="background-color:${B}">` +
+          `<section class="text-primary-foreground" style="${d4Fill(B)}">` + // A11Y-WCAG-1201-D4
           `<div class="max-w-7xl mx-auto px-5 py-3 sm:px-6 lg:px-8 text-center">` +
           `<h1 class="text-xl md:text-2xl font-extrabold">AT&amp;T Prepaid Bill Pay</h1>` +
           `</div></section>` +
@@ -1817,15 +1820,15 @@ const htmlAliasPlugin = (): Plugin => ({
         `<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><div class="relative flex justify-center h-14 sm:h-20 items-center">` +
         (logo
           ? `<img src="${escAttr(logo)}" alt="${escAttr(look.name)}${bill || slug === "metropcs" /* GSC-MAULIK-1014 */ ? "" : " prepaid refill"} logo"${logoDims(look.logo)} class="h-[32px] sm:h-[44px] w-auto object-contain">`
-          : `<span class="text-xl sm:text-2xl font-extrabold" style="color:${look.color}">${escAttr(look.name)}</span>`) +
+          : `<span class="text-xl sm:text-2xl font-extrabold" style="color:${a11yText(look.color)}">${escAttr(look.name)}</span>`) + // A11Y-WCAG-1201-D4
         `</div></div>` +
         navMenu +
         `</nav>` +
-        `<section class="text-primary-foreground" style="background-color:${look.color}">` +
+        `<section class="text-primary-foreground" style="${d4Fill(look.color)}">` + // A11Y-WCAG-1201-D4
         `<div class="max-w-7xl mx-auto px-5 py-4 sm:py-5 sm:px-6 lg:px-8 text-center">` +
         `<h1 class="text-xl md:text-2xl font-extrabold">${escAttr(h1)}</h1>` +
-        `<p class="text-sm opacity-90 mt-1">${escAttr(h2)}</p>` +
-        (usCellularNote(slug, isEs ? "es" : "en") ? `<p class="text-xs opacity-90 mt-1">${escAttr(usCellularNote(slug, isEs ? "es" : "en") as string)}</p>` : "") + // BATCH3-1014
+        `<p class="text-sm mt-1">${escAttr(h2)}</p>` + // A11Y-WCAG-1201-D4
+        (usCellularNote(slug, isEs ? "es" : "en") ? `<p class="text-xs mt-1">${escAttr(usCellularNote(slug, isEs ? "es" : "en") as string)}</p>` : "") + // BATCH3-1014 // A11Y-WCAG-1201-D4
         `</div></section>` +
         `<div class="max-w-[420px] mx-auto px-4 pt-3">` +
         `<p class="bg-card rounded-xl border border-border px-3 py-2.5 text-xs text-foreground leading-relaxed text-center">${info}</p>` +
@@ -1856,7 +1859,7 @@ const htmlAliasPlugin = (): Plugin => ({
         const base = carrierFirstScreen("s1.html");
         if (!base) return null;
         const H1_RE = /<h1 class="text-xl md:text-2xl font-extrabold">[^<]*<\/h1>/g;
-        const SUB_RE = /<p class="text-sm opacity-90 mt-1">[^<]*<\/p>/g;
+        const SUB_RE = /<p class="text-sm mt-1">[^<]*<\/p>/g; // A11Y-WCAG-1201-D4
         const BLOCK_RE = /<section class="max-w-3xl mx-auto px-4 sm:px-6 py-8" data-simple-static="1">[\s\S]*?<\/section>/g;
         const n = (re: RegExp) => (base.match(re) || []).length;
         if (n(H1_RE) !== 1 || n(SUB_RE) !== 1 || n(BLOCK_RE) !== 1) {
@@ -1865,7 +1868,7 @@ const htmlAliasPlugin = (): Plugin => ({
         }
         return base
           .replace(H1_RE, () => `<h1 class="text-xl md:text-2xl font-extrabold">${escAttr(GUEST_SM_H1)}</h1>`)
-          .replace(SUB_RE, () => `<p class="text-sm opacity-90 mt-1">${escAttr(GUEST_SM_INTRO)}</p>`)
+          .replace(SUB_RE, () => `<p class="text-sm mt-1">${escAttr(GUEST_SM_INTRO)}</p>`) // A11Y-WCAG-1201-D4
           .replace(BLOCK_RE, "");
       } catch {
         return null;
@@ -1887,13 +1890,13 @@ const htmlAliasPlugin = (): Plugin => ({
         `</div></div>` +
         navMenu +
         `</nav>` +
-        `<section class="bg-cellpay-green text-primary-foreground">` +
+        `<section class="bg-cellpay-green text-primary-foreground" style="${d4Fill("#55bb25")}">` + // A11Y-WCAG-1201-D4
         `<div class="max-w-7xl mx-auto px-5 py-5 sm:py-6 sm:px-6 lg:px-8 text-center">` +
         (es
           ? `<h1 class="text-2xl md:text-3xl font-extrabold leading-tight">Recargue su Teléfono Prepagado en Línea</h1>` +
-            `<p class="text-sm sm:text-base opacity-95 mt-1.5">Recargas para más de 15 operadores · Sin necesidad de iniciar sesión</p>`
+            `<p class="text-sm sm:text-base mt-1.5">Recargas para más de 15 operadores · Sin necesidad de iniciar sesión</p>` // A11Y-WCAG-1201-D4
           : `<h1 class="text-2xl md:text-3xl font-extrabold leading-tight">Mobile Recharge &amp; Prepaid Phone Refills Online</h1>` +
-            `<p class="text-sm sm:text-base opacity-95 mt-1.5">CellPay top-ups for 15+ US carriers · No login needed</p>`) +
+            `<p class="text-sm sm:text-base mt-1.5">CellPay top-ups for 15+ US carriers · No login needed</p>`) + // A11Y-WCAG-1201-D4
         `</div></section>` +
         `<div class="min-h-screen"></div>` +
         `</div></div>` +

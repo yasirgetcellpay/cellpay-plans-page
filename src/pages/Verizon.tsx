@@ -9,6 +9,7 @@ import { PlanGrid } from "@/components/PlanGrid";
 import { loadResolvedPlans, pickPlanForAmount, type ResolvedPlans } from "@/lib/resolvePlanId";
 import { applySeoHead } from "@/lib/seo";
 import { t, useLang } from "@/lib/i18n";
+import { a11yFill, a11yText } from "@/lib/a11yColor"; // A11Y-WCAG-1201-D4
 // TOP4-T1-1009: H1 + subline + trust row shared with the prerendered first screen (vite.config.ts)
 import { top4Hero, verizonTrustLine, activeLineNote, refundFaq, esCarrierFaqs, searchFaqs } from "@/content/carrierHero";
 
@@ -85,6 +86,7 @@ const wholeDollarMessage = (lang: string, n: number): string =>
     : `Please enter a whole-dollar amount (for example $${Math.floor(n)} or $${Math.ceil(n)}).`;
 
 const BRAND = "hsl(0,100%,45%)";
+const BRAND_FILL = { backgroundColor: a11yFill(BRAND).bg, color: a11yFill(BRAND).fg }; // A11Y-WCAG-1201-D4: hero + pay buttons
 
 // VZ-PLAN: shown when the Verizon plan list could not be loaded, so no plan_id can be sent.
 // Kept to 2 short lines so it fits the reserved message slot above the top PAY NOW.
@@ -235,10 +237,10 @@ const Verizon = () => {
       </nav>
 
       <main id="main">{/* A11Y-WCAG-1201 A2 */}
-      <section className="text-primary-foreground" style={{ backgroundColor: BRAND }}>
+      <section className="text-primary-foreground" style={BRAND_FILL}>{/* A11Y-WCAG-1201-D4 */}
         <div className="max-w-7xl mx-auto px-5 py-3 sm:px-6 lg:px-8 text-center">
           <h1 className="text-xl md:text-2xl font-extrabold">{hero?.h1}</h1>
-          <p className="text-sm opacity-90 mt-1">{hero?.sub}</p>
+          <p className="text-sm mt-1">{hero?.sub}</p>{/* A11Y-WCAG-1201-D4: opacity-90 removed */}
         </div>
       </section>
 
@@ -280,7 +282,7 @@ const Verizon = () => {
           <button type="button" onClick={() => {
             if (phoneDigits.length !== 10 || !amountValid) return;
             void goCheckout(amount, "top");
-          }} disabled={phoneDigits.length !== 10 || !amountValid || resolving} className="w-full h-10 sm:h-11 rounded-lg text-primary-foreground font-bold text-sm sm:text-base transition-colors active:scale-[0.97] hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed" style={{ backgroundColor: BRAND }}>{tr.payNow}</button>
+          }} disabled={phoneDigits.length !== 10 || !amountValid || resolving} className="w-full h-10 sm:h-11 rounded-lg text-primary-foreground font-bold text-sm sm:text-base transition-colors active:scale-[0.97] hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed" style={BRAND_FILL}>{tr.payNow}</button>{/* A11Y-WCAG-1201-D4 */}
           <p className="mt-2 text-[10px] sm:text-xs text-muted-foreground">{tr.orSelectPlanBelow}</p>
         </div>
       </div>
@@ -295,10 +297,10 @@ const Verizon = () => {
         </label>
         <label className="flex items-start gap-2 mb-6 cursor-pointer">
           <input type="checkbox" checked={agreedTerms} onChange={(e) => setAgreedTerms(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-input" style={{ accentColor: BRAND }} />
-          <span className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{es ? "Acepto las políticas de productos y ventas de Verizon." : "Agree with Verizon Product Policies and Sales."}{" "}<a href="https://www.verizon.com/support/prepaid-terms-conditions/" className="underline font-semibold" style={{ color: BRAND }}>{es ? "Ver más" : "View More"}</a></span>
+          <span className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{es ? "Acepto las políticas de productos y ventas de Verizon." : "Agree with Verizon Product Policies and Sales."}{" "}<a href="https://www.verizon.com/support/prepaid-terms-conditions/" className="underline font-semibold" style={{ color: a11yText(BRAND, "#f5f5f5") }}>{es ? "Ver más" : "View More"}</a></span>{/* A11Y-WCAG-1201-D4 */}
         </label>
         <div className="flex justify-center">
-          <button type="button" disabled={!isValid || resolving} onClick={() => void goCheckout(amount, "bottom")} className="h-[44px] sm:h-[48px] px-10 sm:px-14 rounded-lg hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground font-bold text-base sm:text-lg transition-colors active:scale-[0.97]" style={{ backgroundColor: BRAND }}>{tr.payNow}</button>
+          <button type="button" disabled={!isValid || resolving} onClick={() => void goCheckout(amount, "bottom")} className="h-[44px] sm:h-[48px] px-10 sm:px-14 rounded-lg hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground font-bold text-base sm:text-lg transition-colors active:scale-[0.97]" style={BRAND_FILL}>{tr.payNow}</button>{/* A11Y-WCAG-1201-D4 */}
         </div>
         {planError === "bottom" && (
           <p role="alert" className="text-center text-[11px] sm:text-xs text-destructive font-semibold mt-3">{planLoadMessage(lang)}</p>
@@ -312,7 +314,7 @@ const Verizon = () => {
           <h2 className="text-2xl font-extrabold text-foreground mb-4 text-left">{tr.faqsTitle(es ? "Verizon Prepago" : "Verizon Prepaid")}</h2>
           {vzFaqs.map((f) => (
             <div key={f.q} className="mb-4 text-left">
-              <h3 className="font-bold" style={{ color: BRAND }}>{f.q}</h3>
+              <h3 className="font-bold" style={{ color: a11yText(BRAND, "#f5f5f5") }}>{f.q}</h3>{/* A11Y-WCAG-1201-D4 */}
               <p className="text-sm text-muted-foreground mt-1">{f.a}</p>
             </div>
           ))}

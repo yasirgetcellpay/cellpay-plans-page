@@ -1,6 +1,7 @@
 // TOP4-T3-1009: "MOST POPULAR" / "Tap to continue" follow the page language (i18n strings already exist).
 // POPULAR-BADGE-1017: centered white pill on top edge, carrier-colored outline (no theme ring), no white spacer.
 import { t, useLang } from "@/lib/i18n";
+import { a11yFill, a11yText } from "@/lib/a11yColor"; // A11Y-WCAG-1201-D4
 
 interface Plan { price: string; highlight: string; popular?: boolean; unavailable?: string; badge?: string; /* REFILL-PREVENT-TMO-1026 */ } // REFILL-PREVENT-1024: optional label; absent = unchanged
 
@@ -20,12 +21,14 @@ export const PlanGrid = ({
   popularIndex,
 }: PlanGridProps) => {
   const tr = t(useLang());
+  const head = textOnBrand === "text-primary-foreground" ? a11yFill(brandColor) : { bg: brandColor, fg: undefined as string | undefined }; // A11Y-WCAG-1201-D4: price header fill; callers with their own text color keep the brand fill
+  const headStyle = { backgroundColor: head.bg, color: head.fg }; // A11Y-WCAG-1201-D4
   const Card = ({ plan, idx, fullRow }: { plan: Plan; idx: number; fullRow?: boolean }) => {
     const isPopular = plan.popular || idx === popularIndex;
     const handleClick = () => onSelect?.(plan);
     if (plan.unavailable) return ( // REFILL-PREVENT-1024: still visible, not selectable
       <div className="relative bg-card border border-border rounded-lg sm:rounded-xl flex flex-col opacity-60 cursor-not-allowed" aria-disabled="true" data-rp-dead="1">
-        <div className={`px-2 py-1.5 sm:p-6 ${textOnBrand} text-center rounded-t-[inherit]`} style={{ backgroundColor: brandColor }}>
+        <div className={`px-2 py-1.5 sm:p-6 ${textOnBrand} text-center rounded-t-[inherit]`} style={headStyle}>{/* A11Y-WCAG-1201-D4 */}
           <span className="text-base sm:text-4xl font-extrabold">{plan.price}</span>
         </div>
         <div className="p-1.5 sm:p-6 flex-grow flex flex-col">
@@ -58,7 +61,7 @@ export const PlanGrid = ({
             {tr.mostPopular}
           </span>
         )}
-        <div className={`px-2 py-1.5 sm:p-6 ${textOnBrand} text-center rounded-t-[inherit]`} style={{ backgroundColor: brandColor }}>
+        <div className={`px-2 py-1.5 sm:p-6 ${textOnBrand} text-center rounded-t-[inherit]`} style={headStyle}>{/* A11Y-WCAG-1201-D4 */}
           <span className="text-base sm:text-4xl font-extrabold">{plan.price}</span>
         </div>
         <div className="p-1.5 sm:p-6 flex-grow flex flex-col">
@@ -67,7 +70,7 @@ export const PlanGrid = ({
           >
             {plan.highlight}
           </div>
-          {plan.badge && <p className="text-[10px] sm:text-xs text-center font-bold mb-1" style={{ color: brandColor }} data-testid="plan-badge">{plan.badge}</p>}{/* REFILL-PREVENT-TMO-1026 */}
+          {plan.badge && <p className="text-[10px] sm:text-xs text-center font-bold mb-1" style={{ color: a11yText(brandColor) }} data-testid="plan-badge">{plan.badge}</p>}{/* REFILL-PREVENT-TMO-1026 */}{/* A11Y-WCAG-1201-D4 */}
           {/* "Tap to continue" only on touch (mobile) — feedback Page 7 #2 */}
           <p className="sm:hidden text-[10px] text-muted-foreground text-center mt-auto font-medium">
             {onSelect ? tr.tapToContinue : ""}

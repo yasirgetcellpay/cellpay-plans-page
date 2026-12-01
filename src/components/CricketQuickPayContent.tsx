@@ -7,6 +7,7 @@ import {
 import { Phone, DollarSign, CreditCard } from "lucide-react";
 // PAYCOPY-1008: shared payment list (follows src/config/paymentFlags.ts)
 import { payWith, payBrands } from "@/content/paymentMethods";
+import { a11yText } from "@/lib/a11yColor"; // A11Y-WCAG-1201-D4
 
 /**
  * Cricket-specific long-form content for /topup-crc.html. SEO-CONTENT-1014: pay wording (no refill/top-up).
@@ -134,7 +135,7 @@ export const CricketQuickPayContent = ({ brandColor }: { brandColor: string }) =
             <AccordionItem key={i} value={`crc-faq-${i}`}>
               <AccordionTrigger
                 className="text-left font-bold text-foreground"
-                style={{ color: brandColor }}
+                style={{ color: a11yText(brandColor, "#f5f5f5") }} // A11Y-WCAG-1201-D4
               >
                 {f.q}
               </AccordionTrigger>

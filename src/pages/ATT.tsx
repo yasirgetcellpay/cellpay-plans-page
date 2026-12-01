@@ -9,6 +9,7 @@ import { PlanGrid } from "@/components/PlanGrid";
 import { loadResolvedPlans, pickPlanForAmount, type ResolvedPlans } from "@/lib/resolvePlanId";
 import { applySeoHead } from "@/lib/seo";
 import { t, useLang } from "@/lib/i18n";
+import { a11yFill, a11yText } from "@/lib/a11yColor"; // A11Y-WCAG-1201-D4
 
 const plans = [
   { price: "$100", highlight: "Prepaid Refill" },
@@ -87,6 +88,7 @@ const wholeDollarMessage = (lang: string, n: number): string =>
     : `Please enter a whole-dollar amount (for example $${Math.floor(n)} or $${Math.ceil(n)}).`;
 
 const BRAND = "hsl(196,100%,44%)";
+const BRAND_FILL = { backgroundColor: a11yFill(BRAND).bg, color: a11yFill(BRAND).fg }; // A11Y-WCAG-1201-D4: hero + PAY NOW fill behind white text
 
 const ATT = () => {
   useEffect(() => {
@@ -178,7 +180,7 @@ const ATT = () => {
       </nav>
 
       <main id="main">{/* A11Y-WCAG-1201 A2 */}
-      <section className="text-primary-foreground" style={{ backgroundColor: BRAND }}>
+      <section className="text-primary-foreground" style={BRAND_FILL}>{/* A11Y-WCAG-1201-D4 */}
         <div className="max-w-7xl mx-auto px-5 py-3 sm:px-6 lg:px-8 text-center">
           <h1 className="text-xl md:text-2xl font-extrabold">AT&amp;T Prepaid Bill Pay</h1>
         </div>
@@ -211,7 +213,7 @@ const ATT = () => {
               } else {
                 document.getElementById("checkout-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
               }
-            }} className="mt-4 w-full h-10 sm:h-11 rounded-lg text-primary-foreground font-bold text-sm sm:text-base transition-colors active:scale-[0.97] hover:opacity-90" style={{ backgroundColor: BRAND }}>PAY NOW</button>
+            }} className="mt-4 w-full h-10 sm:h-11 rounded-lg text-primary-foreground font-bold text-sm sm:text-base transition-colors active:scale-[0.97] hover:opacity-90" style={BRAND_FILL}>PAY NOW</button> /* A11Y-WCAG-1201-D4 */
           )}
         </div>
       </div>
@@ -227,9 +229,9 @@ const ATT = () => {
           </label>
           <label className="flex items-start gap-2 mb-4 cursor-pointer">
             <input type="checkbox" checked={agreedTerms} onChange={(e) => setAgreedTerms(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-input" style={{ accentColor: BRAND }} />
-            <span className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">Agree with AT&amp;T Product Policies and Sales.{" "}<a href="https://www.att.com/legal/terms.attWebsiteTermsOfUse.html" className="underline font-semibold" style={{ color: BRAND }}>View More</a></span>
+            <span className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">Agree with AT&amp;T Product Policies and Sales.{" "}<a href="https://www.att.com/legal/terms.attWebsiteTermsOfUse.html" className="underline font-semibold" style={{ color: a11yText(BRAND) }}>View More</a></span>{/* A11Y-WCAG-1201-D4 */}
           </label>
-          <button type="button" disabled={!isValid} onClick={() => goCheckout(amount)} className="w-full h-[44px] sm:h-[48px] rounded-lg hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground font-bold text-base sm:text-lg transition-colors active:scale-[0.97]" style={{ backgroundColor: BRAND }}>PAY NOW</button>
+          <button type="button" disabled={!isValid} onClick={() => goCheckout(amount)} className="w-full h-[44px] sm:h-[48px] rounded-lg hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground font-bold text-base sm:text-lg transition-colors active:scale-[0.97]" style={BRAND_FILL}>PAY NOW</button>{/* A11Y-WCAG-1201-D4 */}
           <p className="text-center text-[10px] sm:text-xs text-muted-foreground mt-3">Secure payment. Your refill is sent directly to your phone. It can take up to 30 min for a refill to reflect on your account.</p>
         </div>
       </div>

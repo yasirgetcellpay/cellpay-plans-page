@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { AuthDialog } from "@/components/AuthDialog";
 import { User, LogOut, ChevronDown, ShoppingBag, UserCog } from "lucide-react";
 import { LegalBar } from "@/components/LegalBar";
+import { a11yFill, a11yText } from "@/lib/a11yColor"; // A11Y-WCAG-1201-D4
 import { HelpQuickActions } from "@/components/HelpQuickActions";
 import { PaymentBar } from "@/components/PaymentBar";
 import { fetchCarriers, type Carrier } from "@/services/apiWrapper";
@@ -82,6 +83,16 @@ const slugToPath: Record<string, string> = {
 };
 
 /* ── API slug → brand colour ── */
+// A11Y-WCAG-1201-D4: WCAG AA text colors (color only; the brand classes stay for layout/fallback).
+const HOME_FILL = a11yFill("#55bb25"); // A11Y-WCAG-1201-D4: hero band behind white text
+const HOME_LINK = a11yText("#55bb25", "#f5f5f5"); // A11Y-WCAG-1201-D4: quick links on bg-background
+const HOME_STEP = a11yText("#55bb25", "#eef8e9"); // A11Y-WCAG-1201-D4: step numbers on bg-cellpay-green/10
+const tileFillStyle = (cls: string): { backgroundColor?: string; color?: string } => { // A11Y-WCAG-1201-D4: tile name strip; color read from the bg-[...] class
+  const m = cls.match(/^bg-\[(.+)\]$/); // A11Y-WCAG-1201-D4
+  if (!m) return {}; // A11Y-WCAG-1201-D4: non-arbitrary classes (bg-primary fallback) unchanged
+  const f = a11yFill(m[1]); // A11Y-WCAG-1201-D4
+  return { backgroundColor: f.bg, color: f.fg }; // A11Y-WCAG-1201-D4
+}; // A11Y-WCAG-1201-D4
 const slugToColor: Record<string, string> = {
   "topup-at": "bg-[hsl(196,100%,44%)]",
   "topup-af": "bg-[hsl(196,100%,44%)]",
@@ -337,12 +348,12 @@ const Home = () => {
 
       <main id="main" className="flex-1 flex flex-col">{/* A11Y-WCAG-1201 A2: one landmark from hero to PaymentBar (region); the old main below is now a same-class div */}
       {/* Hero — unified green to match logo (feedback #2, #8) */}
-      <section className="bg-cellpay-green text-primary-foreground">
+      <section className="bg-cellpay-green text-primary-foreground" style={{ backgroundColor: HOME_FILL.bg, color: HOME_FILL.fg }}>{/* A11Y-WCAG-1201-D4 */}
         <div className="max-w-7xl mx-auto px-5 py-5 sm:py-6 sm:px-6 lg:px-8 text-center">
           <h1 className="text-2xl md:text-3xl font-extrabold leading-tight">
             {tr.homeH1}
           </h1>
-          <p className="text-sm sm:text-base opacity-95 mt-1.5">
+          <p className="text-sm sm:text-base mt-1.5">{/* A11Y-WCAG-1201-D4: opacity-95 removed (text over the brand fill) */}
             {tr.homeSubtitle}
           </p>
         </div>
@@ -401,8 +412,8 @@ const Home = () => {
                   </span>
                 )}
               </div>
-              <div className={`${carrier.bg} py-2 sm:py-3 text-center px-2`}>
-                <span className="text-primary-foreground font-bold text-xs sm:text-sm leading-tight block">
+              <div className={`${carrier.bg} py-2 sm:py-3 text-center px-2`} style={tileFillStyle(carrier.bg)}>{/* A11Y-WCAG-1201-D4 */}
+                <span className="text-primary-foreground font-bold text-xs sm:text-sm leading-tight block" style={{ color: tileFillStyle(carrier.bg).color }}>{/* A11Y-WCAG-1201-D4 */}
                   {carrier.name}
                 </span>
               </div>
@@ -417,15 +428,15 @@ const Home = () => {
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 text-center">
           <p className="text-sm sm:text-base text-foreground leading-relaxed">
             <span className="font-bold">Popular refills: </span>
-            <Link to={langPath("/metropcs.html", lang)} className="text-cellpay-green font-semibold hover:underline">
+            <Link to={langPath("/metropcs.html", lang)} className="text-cellpay-green font-semibold hover:underline" style={{ color: HOME_LINK }}>{/* A11Y-WCAG-1201-D4 */}
               Metro PCS pay bill online
             </Link>
             <span className="text-muted-foreground"> · </span>
-            <Link to={langPath("/topup-crc.html", lang)} className="text-cellpay-green font-semibold hover:underline">
+            <Link to={langPath("/topup-crc.html", lang)} className="text-cellpay-green font-semibold hover:underline" style={{ color: HOME_LINK }}>{/* A11Y-WCAG-1201-D4 */}
               Cricket Wireless quick pay
             </Link>
             <span className="text-muted-foreground"> · </span>
-            <Link to={langPath("/boost.html", lang)} className="text-cellpay-green font-semibold hover:underline">
+            <Link to={langPath("/boost.html", lang)} className="text-cellpay-green font-semibold hover:underline" style={{ color: HOME_LINK }}>{/* A11Y-WCAG-1201-D4 */}
               Boost Mobile pay bill online
             </Link>
           </p>
@@ -449,7 +460,7 @@ const Home = () => {
               { n: "4", title: tr.stepPay, icon: CreditCard },
             ].map((s) => (
               <div key={s.n} className="bg-card rounded-xl border border-border p-4 sm:p-5 text-center shadow-sm">
-                <div className="mx-auto mb-3 inline-flex items-center justify-center h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-cellpay-green/10 text-cellpay-green font-extrabold text-sm sm:text-base">
+                <div className="mx-auto mb-3 inline-flex items-center justify-center h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-cellpay-green/10 text-cellpay-green font-extrabold text-sm sm:text-base" style={{ color: HOME_STEP }}>{/* A11Y-WCAG-1201-D4 */}
                   {tr.step} {s.n}
                 </div>
                 <s.icon className="mx-auto h-6 w-6 sm:h-7 sm:w-7 text-cellpay-green mb-2" />

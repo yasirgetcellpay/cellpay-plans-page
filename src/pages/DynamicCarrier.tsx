@@ -1,5 +1,7 @@
 import { tmoCapMax, tmoCapBlocked, tmoCapMsg } from "@/lib/tmoCap"; // TMO-CAP-200-1022
 import { CarrierFooter } from "@/components/CarrierFooter";
+import { a11yFill, a11yText } from "@/lib/a11yColor"; // A11Y-WCAG-1201-D4
+const okGreen = a11yText("#55bb25"); // A11Y-WCAG-1201-D4: "✓" phone line on bg-card
 import { BackButton } from "@/components/BackButton";
 import { AccountDropdown } from "@/components/AccountDropdown";
 import { useState, useCallback, useEffect, useRef } from "react"; // VZ-PREPAID-GUARD-1017
@@ -839,6 +841,9 @@ const DynamicCarrier = ({
   }; // ULTRA-BPATH-FIX-1029
 
   const bc = brandColor;
+  const bcFill = a11yFill(bc); // A11Y-WCAG-1201-D4: hero band + pay buttons (white text, or #111 on light fills)
+  const bcFillStyle = { backgroundColor: bcFill.bg, color: bcFill.fg }; // A11Y-WCAG-1201-D4
+  const bcFaq = a11yText(bc, "#f5f5f5"); // A11Y-WCAG-1201-D4: FAQ questions on bg-background
   // TOP4-T1-1009: display only. carrierName (API/DB name) still goes to checkout unchanged.
   const shownName = displayCarrierName(carrierName, lang === "es" ? "es" : "en");
   const top4 = seoH1Override ? null : top4Hero(carrierSlug, lang === "es" ? "es" : "en");
@@ -875,7 +880,7 @@ const DynamicCarrier = ({
             {logo ? (
               <img src={logo} alt={bill || carrierSlug === "metropcs" /* GSC-MAULIK-1014 */ ? `${carrierName} logo` /* SEO-CONTENT-1014 */ : `${carrierName} prepaid refill logo`} width={LOGO_DIMS[carrierSlug]?.[0]} height={LOGO_DIMS[carrierSlug]?.[1]} className="h-8 w-8 sm:h-11 sm:w-11 object-contain" />
             ) : (
-              <span className="text-xl sm:text-2xl font-extrabold" style={{ color: bc }}>{carrierName}</span>
+              <span className="text-xl sm:text-2xl font-extrabold" style={{ color: a11yText(bc) }}>{carrierName}</span> /* A11Y-WCAG-1201-D4 */
             )}
             <AccountDropdown />
           </div>
@@ -906,15 +911,15 @@ const DynamicCarrier = ({
 
 
       <main id="main">{/* A11Y-WCAG-1201 A2 */}
-      <section style={{ backgroundColor: bc }} className="text-primary-foreground">
+      <section style={bcFillStyle} className="text-primary-foreground">{/* A11Y-WCAG-1201-D4 */}
         <div className="max-w-7xl mx-auto px-5 py-4 sm:py-5 sm:px-6 lg:px-8 text-center">
           <h1 className="text-xl md:text-2xl font-extrabold">
             {bill ? bill.h1 /* SEO-CONTENT-1014 */ : top4 ? top4.h1 : (lang === "es" || !heading) ? tr.heroH1(carrierName) : heading}
           </h1>
-          <p className="text-sm opacity-90 mt-1">
+          <p className="text-sm mt-1">{/* A11Y-WCAG-1201-D4: opacity-90 removed */}
             {bill ? bill.sub /* SEO-CONTENT-1014 */ : top4 ? top4.sub : (lang === "es" || !subheading) ? tr.heroH2(carrierName) : subheading}
           </p>
-          {usCellularNote(carrierSlug, lang === "es" ? "es" : "en") && <p className="text-xs opacity-90 mt-1">{usCellularNote(carrierSlug, lang === "es" ? "es" : "en")}</p> /* BATCH3-1014 */}
+          {usCellularNote(carrierSlug, lang === "es" ? "es" : "en") && <p className="text-xs mt-1">{usCellularNote(carrierSlug, lang === "es" ? "es" : "en")}</p> /* BATCH3-1014 */ /* A11Y-WCAG-1201-D4 */}
         </div>
       </section>
 
@@ -963,7 +968,7 @@ const DynamicCarrier = ({
                 <p className="text-[10px] sm:text-xs text-muted-foreground mb-2 -mt-2">{lineNote}</p>
               )}
               {phoneDigits.length === 10 && (
-                <p className="text-[10px] sm:text-xs text-cellpay-green font-semibold mb-2 -mt-1">
+                <p className="text-[10px] sm:text-xs text-cellpay-green font-semibold mb-2 -mt-1" style={{ color: okGreen }}>{/* A11Y-WCAG-1201-D4 */}
                   ✓ {bill && carrierSlug === "boost" ? (bill.lang === "es" ? "Pago para" : "Paying for") : tr.refilling}: {phone}{/* BILLPAY-BOOST-1022 */}
                 </p>
               )}
@@ -1021,7 +1026,7 @@ const DynamicCarrier = ({
                       onClick={handlePay}
                       disabled={ultraChecking || verifying || rpPhoneBlock || ultraSmart.paused || (ultraSmart.noHistory && !ultraSmart.acknowledged) /* REFILL-PREVENT-1024 // ULTRA-SMART-PREVENT-1024 */} // ULTRA-BPATH-FIX-1029
                       className="mt-3 w-full h-10 sm:h-11 rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-sm sm:text-base transition-colors active:scale-[0.97] inline-flex items-center justify-center gap-2"
-                      style={{ backgroundColor: bc }}
+                      style={bcFillStyle} // A11Y-WCAG-1201-D4
                     >
                       {verifying && <Loader2 className="h-4 w-4 animate-spin" />}
                       {ultraChecking ? ultraCheckingText(lang) : verifying ? tr.verifying : tr.payNow} {/* // ULTRA-BPATH-FIX-1029 */}
@@ -1102,7 +1107,7 @@ const DynamicCarrier = ({
                 onClick={handlePay}
                 disabled={ultraChecking || verifying || !rangeAmountValid || rpPhoneBlock || ultraSmart.paused || (ultraSmart.noHistory && !ultraSmart.acknowledged) /* REFILL-PREVENT-1024 // ULTRA-SMART-PREVENT-1024 */} // ULTRA-BPATH-FIX-1029
                 className="h-[48px] px-14 rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-lg transition-colors active:scale-[0.97] inline-flex items-center justify-center gap-2"
-                style={{ backgroundColor: bc }}
+                style={bcFillStyle} // A11Y-WCAG-1201-D4
               >
                 {verifying && <Loader2 className="h-4 w-4 animate-spin" />}
                 {ultraChecking ? ultraCheckingText(lang) : verifying ? tr.verifying : tr.payNow} {/* // ULTRA-BPATH-FIX-1029 */}
@@ -1131,7 +1136,7 @@ const DynamicCarrier = ({
                 onClick={handlePay}
                 disabled={ultraChecking || verifying || !rangeAmountValid || rpPhoneBlock || ultraSmart.paused || (ultraSmart.noHistory && !ultraSmart.acknowledged) /* REFILL-PREVENT-1024 // ULTRA-SMART-PREVENT-1024 */} // ULTRA-BPATH-FIX-1029
                 className="flex-[2] h-[46px] rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-sm transition-colors active:scale-[0.97] inline-flex items-center justify-center gap-2"
-                style={{ backgroundColor: bc }}
+                style={bcFillStyle} // A11Y-WCAG-1201-D4
               >
                 {verifying && <Loader2 className="h-4 w-4 animate-spin" />}
                 {ultraChecking ? ultraCheckingText(lang) : verifying ? tr.verifying : tr.payNow} {/* // ULTRA-BPATH-FIX-1029 */}
@@ -1164,7 +1169,7 @@ const DynamicCarrier = ({
               <h2 className="text-2xl font-extrabold text-foreground mb-4 text-left">{SIMPLE_FAQ_TITLE[sl]}</h2>
               {simpleFaqs(sl).map((f) => (
                 <div key={f.q} className="mb-4 text-left">
-                  <h3 className="font-bold" style={{ color: bc }}>{f.q}</h3>
+                  <h3 className="font-bold" style={{ color: bcFaq }}>{f.q}</h3>{/* A11Y-WCAG-1201-D4 */}
                   <p className="text-sm text-muted-foreground mt-1">{f.a}</p>
                 </div>
               ))}
@@ -1176,7 +1181,7 @@ const DynamicCarrier = ({
               <h2 className="text-2xl font-extrabold text-foreground mb-4 text-left">{bill.faqTitle}</h2>
               {bill.faqs.map((f) => (
                 <div key={f.q} className="mb-4 text-left">
-                  <h3 className="font-bold" style={{ color: bc }}>{f.q}</h3>
+                  <h3 className="font-bold" style={{ color: bcFaq }}>{f.q}</h3>{/* A11Y-WCAG-1201-D4 */}
                   <p className="text-sm text-muted-foreground mt-1">{f.a}</p>
                 </div>
               ))}
@@ -1294,7 +1299,7 @@ const DynamicFAQ = ({
     <Accordion type="single" collapsible className="w-full">
       {faqs.map((faq, i) => (
         <AccordionItem key={i} value={`faq-${i}`}>
-          <AccordionTrigger className="text-left font-bold text-foreground" style={{ color: brandColor }}>
+          <AccordionTrigger className="text-left font-bold text-foreground" style={{ color: a11yText(brandColor, "#f5f5f5") }}>{/* A11Y-WCAG-1201-D4 */}
             {faq.question}
           </AccordionTrigger>
           <AccordionContent className="text-muted-foreground">
