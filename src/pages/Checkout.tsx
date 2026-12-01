@@ -3452,6 +3452,7 @@ const Checkout = () => {
                 disabled={submitting} // A11Y-WCAG-1201-D2 B1: was disabled={!canSubmit && !klarnaFix}; now focusable + aria-disabled so the reason can be read (same submit rule)
                 aria-disabled={(!canSubmit && !klarnaFix) || undefined} // A11Y-WCAG-1201-D2 B1
                 aria-describedby={coReasonId} // A11Y-WCAG-1201-D2 B1
+                onMouseDown={(e) => { if (!canSubmit && !klarnaFix) e.preventDefault(); }} // A11Y-WCAG-1201-D2 B1-fix: a not-ready tap does not blur the field first, so no blur error shifts the button under the finger; onClick then shows all errors + focuses the first invalid field
                 onClick={() => { if (klarnaFix) { klarnaBlocked(); return; } if (!canSubmit) { if (!submitting && !confirmingPay) coAttempt(); return; } handlePlaceOrder(); }} // KLARNA-OPEN-1019 // A11Y-WCAG-1201-D2 B1: not ready -> show errors + focus, never submits
                 className={`w-full h-[56px] rounded-lg hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground font-bold text-lg transition-all active:scale-[0.97] flex items-center justify-center gap-2 ${klarnaFix ? "opacity-50" : ""} ${payBarShown ? "invisible" : ""}`} // KLARNA-OPEN-1019
                 style={{ backgroundColor: brandColor, ...(!canSubmit && !klarnaFix && !submitting ? { opacity: 0.5, cursor: "not-allowed" } : {}) }} // A11Y-WCAG-1201-D2 B1: same look as the old disabled state
