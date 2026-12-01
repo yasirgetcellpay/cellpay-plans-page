@@ -466,6 +466,8 @@ const Checkout = () => {
     return () => { cancelled = true; };
   }, []);
   const [agreedTerms, setAgreedTerms] = useState(false);
+  const [coTouched, setCoTouched] = useState<Record<string, boolean>>({}); // A11Y-WCAG-1201-D2 B1: fields blurred once
+  const [coTried, setCoTried] = useState(false); // A11Y-WCAG-1201-D2 B1: a PLACE ORDER attempt while not ready
   const [saveCard, setSaveCard] = useState(false);
   const [autoPay, setAutoPay] = useState(false);
   const [autoPayTerms, setAutoPayTerms] = useState(false);
@@ -1815,6 +1817,47 @@ const Checkout = () => {
   const canSubmit = !ultraBarcodeMissing && agreedTerms && !submitting && !confirmingPay && // ULTRA-BPATH-FIX-1029
      isEmailValid && methodValid && (!autoPay || autoPayTerms) && !ultraSmart.paused && !(ultraSmart.noHistory && !ultraSmart.acknowledged); // ULTRA-SMART-PREVENT-1024
 
+  // A11Y-WCAG-1201-D2 B1: inline errors, DISPLAY ONLY (canSubmit / validateBeforeSubmit / handlePlaceOrder unchanged). Shown after a field is left or after a
+  // PLACE ORDER attempt; focus moves only on an attempt. Wording reuses existing strings (tr.invalidEmail, nameDigitsMsg, the "Please fill in: " + field label
+  // pattern, "Please accept the terms to continue").
+  const coFill = (label: string) => `${lang === "es" ? "Por favor complete: " : "Please fill in: "}${label}`;
+  const coErr: Record<string, string | null> = {
+    email: isEmailValid ? null : tr.invalidEmail,
+    first: firstName.trim() ? null : coFill(tr.firstName),
+    last: lastName.trim() ? null : coFill(tr.lastName),
+    country: country.trim() ? null : coFill(tr.country),
+    address: address.trim() ? null : coFill(tr.streetAddress),
+    city: city.trim() ? null : coFill(tr.city),
+    region: regionCode ? null : coFill(tr.stateProvince),
+    zip: cardZip.length >= 5 ? null : coFill(tr.zip),
+    card: isValidLuhn(cardDigits) ? null : coFill(tr.cardNumber),
+    exp: expiryDigits.length === 4 && Number(expiryDigits.slice(0, 2)) >= 1 && Number(expiryDigits.slice(0, 2)) <= 12 ? null : coFill(tr.expiry),
+    cvv: cardCvv.length >= 3 ? null : coFill(tr.cvv),
+  };
+  const coCardForm = paymentMethod === "card" && !stepUp;
+  const coOrder = coCardForm ? ["email", "first", "last", "country", "address", "city", "region", "zip", "card", "exp", "cvv"] : ["email"];
+  const coShow = (f: string) => !!coErr[f] && coOrder.includes(f) && (coTried || !!coTouched[f] || (f === "email" && email.length > 3));
+  const coNameBad = (f: string) => coCardForm && nameDigitsBad && (f === "first" || f === "last");
+  const coTermsBad = paymentMethod !== "paypal" && (!agreedTerms || (autoPay && !autoPayTerms));
+  const coFirstBad = coOrder.find((f) => !!coErr[f] || coNameBad(f)) || (coTermsBad ? "terms" : null);
+  const coReason = !canSubmit && !submitting && !confirmingPay && coFirstBad ? (coFirstBad === "terms" ? (lang === "es" ? "Acepte los términos para continuar" : "Please accept the terms to continue") : (coErr[coFirstBad] || nameDigitsMsg)) : null;
+  const coReasonId = coReason && paymentMethod !== "paypal" ? "co-place-reason" : undefined;
+  const coTouch = (f: string) => setCoTouched((t) => (t[f] ? t : { ...t, [f]: true }));
+  const coA = (f: string) => { const ids = [coShow(f) ? `co-err-${f}` : "", coNameBad(f) ? "co-err-name" : ""].filter(Boolean).join(" "); return { id: `co-f-${f}`, "aria-invalid": coShow(f) || coNameBad(f) || undefined, "aria-describedby": ids || undefined }; };
+  const coE = (f: string) => <p id={`co-err-${f}`} aria-live="polite" className={coShow(f) ? "text-xs text-destructive mt-1" : "sr-only"}>{coShow(f) ? coErr[f] : ""}</p>;
+  const coL = (f: string, text: string) => <label htmlFor={`co-f-${f}`} className="pointer-events-none absolute left-3 -top-2 z-[1] px-1 rounded bg-background text-[10px] leading-4 font-medium text-muted-foreground transition-opacity peer-placeholder-shown:opacity-0">{text}</label>;
+  /** PLACE ORDER attempt while not ready: show the errors and move focus to the first invalid field. Returns true when it moved focus to a field. */
+  const coAttempt = (fromBar?: boolean): boolean => {
+    setCoTried(true);
+    if (!coFirstBad) return false;
+    const el = document.getElementById(`co-f-${coFirstBad}`) as HTMLElement | null;
+    if (!el) return false;
+    if (coFirstBad === "terms" && fromBar) { el.focus({ preventScroll: true }); return false; }
+    el.scrollIntoView({ block: "center" });
+    el.focus({ preventScroll: true });
+    return true;
+  };
+
   // [OURSIDE-RETRY-1012] Data-error fallback (never resends) + flagged single Retry. Per-session record in sessionStorage
   // "cp_ors:<checkout session id>" ({ fallback_shown, failed_method, retry_offered, retry_clicked }); read by submitTransaction.
   const ORS_DATA_ERR = /Validation failed|One or more fields in the request contains invalid data/i;
@@ -2920,12 +2963,13 @@ const Checkout = () => {
 
           <div className="bg-card rounded-xl border border-border p-5">
             <h2 className="font-bold text-foreground mb-3 text-sm">{tr.contactInformation}</h2>
-            <input type="email" autoComplete="email" placeholder={tr.emailPlaceholder} aria-label={tr.emailPlaceholder} value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => setEmail(cleanEmail(email))} /* DECLINE-RECOVERY-1014 */
-              className="w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
+            <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
+            <input type="email" autoComplete="email" placeholder={tr.emailPlaceholder} aria-label={tr.emailPlaceholder} {...coA("email")} value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => { setEmail(cleanEmail(email)); coTouch("email"); }} /* DECLINE-RECOVERY-1014 */
+              className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
               style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
-            {email.length > 3 && !isValidEmail(cleanEmail(email)) && ( /* DECLINE-RECOVERY-1014 */
-              <p className="text-xs text-destructive mt-1">{tr.invalidEmail}</p>
-            )}
+            {coL("email", tr.emailPlaceholder)}
+            {coE("email")}{/* DECLINE-RECOVERY-1014: same tr.invalidEmail text, same rule (len > 3), now also after blur / attempt */}
+            </div>
           </div>
 
           {/* Checkout trust badges — feedback Page 5–6 #2 */}
@@ -2962,32 +3006,55 @@ const Checkout = () => {
                 <CreditCard className="h-4 w-4" /> {tr.cardDetails}
               </h2>
               <div className="grid grid-cols-2 gap-3">
-                <input type="text" required autoComplete="given-name" placeholder={`${tr.firstName} *`} aria-label={tr.firstName} value={firstName} onChange={(e) => setFirstName(e.target.value)}
-                  className="h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
+                <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
+                <input type="text" required autoComplete="given-name" placeholder={`${tr.firstName} *`} aria-label={tr.firstName} {...coA("first")} onBlur={() => coTouch("first")} value={firstName} onChange={(e) => setFirstName(e.target.value)}
+                  className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                   style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
-                <input type="text" required autoComplete="family-name" placeholder={`${tr.lastName} *`} aria-label={tr.lastName} value={lastName} onChange={(e) => setLastName(e.target.value)}
-                  className="h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
+                {coL("first", `${tr.firstName} *`)}
+                {coE("first")}
+                </div>
+                <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
+                <input type="text" required autoComplete="family-name" placeholder={`${tr.lastName} *`} aria-label={tr.lastName} {...coA("last")} onBlur={() => coTouch("last")} value={lastName} onChange={(e) => setLastName(e.target.value)}
+                  className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                   style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                {coL("last", `${tr.lastName} *`)}
+                {coE("last")}
+                </div>
               </div>
-              {nameDigitsBad && <p className="text-xs text-destructive" role="alert">{nameDigitsMsg}</p>}{/* NAME-DIGITS-1014 */}
-              <select aria-label={tr.country} autoComplete="country" value={country} onChange={(e) => { setCountry(e.target.value); setRegionId(""); setRegionOther(false); }}
-                className="w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:border-transparent"
+              {nameDigitsBad && <p id="co-err-name" className="text-xs text-destructive" role="alert">{nameDigitsMsg}</p>}{/* NAME-DIGITS-1014 */}{/* A11Y-WCAG-1201-D2 B1: id for aria-describedby */}
+              <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
+              <select aria-label={tr.country} {...coA("country")} onBlur={() => coTouch("country")} autoComplete="country" value={country} onChange={(e) => { setCountry(e.target.value); setRegionId(""); setRegionOther(false); }}
+                className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                 style={{ "--tw-ring-color": brandColor } as React.CSSProperties}>
                 {SUPPORTED_COUNTRIES.map((c) => (
                   <option key={c.code} value={c.code}>{c.name}</option>
                 ))}
                 <option value="OTHER">{lang === "es" ? "Otro" : "Other"}</option>
               </select>
-              <input type="text" required autoComplete="address-line1" placeholder={`${tr.streetAddress} *`} aria-label={tr.streetAddress} value={address} onChange={(e) => setAddress(e.target.value)}
-                className="w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
+              {coL("country", tr.country)}
+              {coE("country")}
+              </div>
+              <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
+              <input type="text" required autoComplete="address-line1" placeholder={`${tr.streetAddress} *`} aria-label={tr.streetAddress} {...coA("address")} onBlur={() => coTouch("address")} value={address} onChange={(e) => setAddress(e.target.value)}
+                className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                 style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+              {coL("address", `${tr.streetAddress} *`)}
+              {coE("address")}
+              </div>
               <div className="grid grid-cols-3 gap-3">
-                <input type="text" required autoComplete="address-level2" placeholder={`${tr.city} *`} aria-label={tr.city} value={city} onChange={(e) => setCity(e.target.value)}
-                  className="h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
+                <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
+                <input type="text" required autoComplete="address-level2" placeholder={`${tr.city} *`} aria-label={tr.city} {...coA("city")} onBlur={() => coTouch("city")} value={city} onChange={(e) => setCity(e.target.value)}
+                  className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                   style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                {coL("city", `${tr.city} *`)}
+                {coE("city")}
+                </div>
                 {hasSubdivisions && !regionOther ? (
+                  <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
                   <select
                     aria-label={tr.stateProvince}
+                    {...coA("region")}
+                    onBlur={() => coTouch("region")}
                     autoComplete="address-level1"
                     value={regionId}
                     onChange={(e) => {
@@ -2999,7 +3066,7 @@ const Checkout = () => {
                         setRegionId(v);
                       }
                     }}
-                    className="h-11 px-3 rounded-lg border border-input bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:border-transparent"
+                    className="peer w-full h-11 px-3 rounded-lg border border-input bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                     style={{ "--tw-ring-color": brandColor } as React.CSSProperties}
                   >
                     <option value="">{tr.state}</option>
@@ -3008,19 +3075,26 @@ const Checkout = () => {
                     ))}
                     <option value="__OTHER__">{lang === "es" ? "Otro…" : "Other…"}</option>
                   </select>
+                  {coL("region", tr.stateProvince)}
+                  {coE("region")}
+                  </div>
                 ) : (
                   <div className="relative">
                     <input
                       type="text"
                       placeholder={tr.stateProvince}
                       aria-label={tr.stateProvince}
+                      {...coA("region")}
+                      onBlur={() => coTouch("region")}
                       autoComplete="address-level1"
                       value={regionId}
                       onChange={(e) => setRegionId(e.target.value.toUpperCase().slice(0, 10))}
                       maxLength={10}
-                      className="h-11 w-full px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
+                      className="peer h-11 w-full px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                       style={{ "--tw-ring-color": brandColor } as React.CSSProperties}
                     />
+                    {coL("region", tr.stateProvince)}
+                    {coE("region")}{/* A11Y-WCAG-1201-D2 B1/B2 */}
                     {hasSubdivisions && regionOther && (
                       <button
                         type="button"
@@ -3032,20 +3106,36 @@ const Checkout = () => {
                     )}
                   </div>
                 )}
-                <input type="text" inputMode="numeric" autoComplete="postal-code" placeholder={tr.zip} aria-label={tr.zip} value={cardZip} onChange={(e) => setCardZip(e.target.value.replace(/\D/g, "").slice(0, 5))} maxLength={5}
-                  className="h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
+                <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
+                <input type="text" inputMode="numeric" autoComplete="postal-code" placeholder={tr.zip} aria-label={tr.zip} {...coA("zip")} onBlur={() => coTouch("zip")} value={cardZip} onChange={(e) => setCardZip(e.target.value.replace(/\D/g, "").slice(0, 5))} maxLength={5}
+                  className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                   style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                {coL("zip", tr.zip)}
+                {coE("zip")}
+                </div>
               </div>
-              <input type="text" inputMode="numeric" autoComplete="cc-number" placeholder={tr.cardNumber} aria-label={tr.cardNumber} value={cardNumber} onChange={(e) => setCardNumber(formatCardNumber(e.target.value))} maxLength={19}
-                className="w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
+              <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
+              <input type="text" inputMode="numeric" autoComplete="cc-number" placeholder={tr.cardNumber} aria-label={tr.cardNumber} {...coA("card")} onBlur={() => coTouch("card")} value={cardNumber} onChange={(e) => setCardNumber(formatCardNumber(e.target.value))} maxLength={19}
+                className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                 style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+              {coL("card", tr.cardNumber)}
+              {coE("card")}
+              </div>
               <div className="grid grid-cols-2 gap-3">
-                <input type="text" inputMode="numeric" autoComplete="cc-exp" placeholder={tr.expiry} aria-label={tr.expiry} value={cardExpiry} onChange={(e) => setCardExpiry(formatExpiry(e.target.value))} maxLength={5}
-                  className="h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
+                <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
+                <input type="text" inputMode="numeric" autoComplete="cc-exp" placeholder={tr.expiry} aria-label={tr.expiry} {...coA("exp")} onBlur={() => coTouch("exp")} value={cardExpiry} onChange={(e) => setCardExpiry(formatExpiry(e.target.value))} maxLength={5}
+                  className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                   style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
-                <input type="text" inputMode="numeric" autoComplete="cc-csc" placeholder={tr.cvv} aria-label={tr.cvv} value={cardCvv} onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, "").slice(0, 4))} maxLength={4}
-                  className="h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
+                {coL("exp", tr.expiry)}
+                {coE("exp")}
+                </div>
+                <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
+                <input type="text" inputMode="numeric" autoComplete="cc-csc" placeholder={tr.cvv} aria-label={tr.cvv} {...coA("cvv")} onBlur={() => coTouch("cvv")} value={cardCvv} onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, "").slice(0, 4))} maxLength={4}
+                  className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                   style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                {coL("cvv", tr.cvv)}
+                {coE("cvv")}
+                </div>
               </div>
             </div>
           )}
@@ -3197,7 +3287,7 @@ const Checkout = () => {
           {/* Terms + Place Order */}
           <div className="bg-card rounded-xl border border-border p-5 space-y-4">
             <label className={paymentMethod === "paypal" ? "hidden" : "flex items-start gap-3 cursor-pointer"}>{/* PAYPAL-UX-1009: PayPal shows this checkbox inside its own panel */}
-              <input type="checkbox" checked={agreedTerms} onChange={(e) => setAgreedTerms(e.target.checked)} aria-describedby="co-terms-text"
+              <input type="checkbox" id="co-f-terms" aria-invalid={(coTried && coTermsBad && !agreedTerms) || undefined} checked={agreedTerms} onChange={(e) => setAgreedTerms(e.target.checked)} aria-describedby="co-terms-text"
                 className="mt-0.5 h-5 w-5 shrink-0 rounded border-input" style={{ accentColor: brandColor }} />
               <span id="co-terms-text" className="text-sm text-foreground leading-relaxed">{/* A11Y-WCAG-1201 A8 */}
                 {tr.agreeTerms}{" "}
@@ -3359,15 +3449,18 @@ const Checkout = () => {
                 aria-hidden={payBarShown || undefined}
                 tabIndex={payBarShown ? -1 : undefined}
                 type="button"
-                disabled={!canSubmit && !klarnaFix} // KLARNA-OPEN-1019
-                onClick={() => { if (klarnaFix) { klarnaBlocked(); return; } handlePlaceOrder(); }} // KLARNA-OPEN-1019
+                disabled={submitting} // A11Y-WCAG-1201-D2 B1: was disabled={!canSubmit && !klarnaFix}; now focusable + aria-disabled so the reason can be read (same submit rule)
+                aria-disabled={(!canSubmit && !klarnaFix) || undefined} // A11Y-WCAG-1201-D2 B1
+                aria-describedby={coReasonId} // A11Y-WCAG-1201-D2 B1
+                onClick={() => { if (klarnaFix) { klarnaBlocked(); return; } if (!canSubmit) { if (!submitting && !confirmingPay) coAttempt(); return; } handlePlaceOrder(); }} // KLARNA-OPEN-1019 // A11Y-WCAG-1201-D2 B1: not ready -> show errors + focus, never submits
                 className={`w-full h-[56px] rounded-lg hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground font-bold text-lg transition-all active:scale-[0.97] flex items-center justify-center gap-2 ${klarnaFix ? "opacity-50" : ""} ${payBarShown ? "invisible" : ""}`} // KLARNA-OPEN-1019
-                style={{ backgroundColor: brandColor }}
+                style={{ backgroundColor: brandColor, ...(!canSubmit && !klarnaFix && !submitting ? { opacity: 0.5, cursor: "not-allowed" } : {}) }} // A11Y-WCAG-1201-D2 B1: same look as the old disabled state
               >
                 {submitting ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
                 {submitting ? tr.processing : tr.placeOrder}
               </button>
             )}
+            {paymentMethod !== "paypal" && <p id="co-place-reason" className={coTried && coReason ? "text-xs text-destructive text-center" : "sr-only"}>{coReason || ""}</p>}{/* A11Y-WCAG-1201-D2 B1: reason for a not-ready PLACE ORDER (sr-only until an attempt; below the button, so the button does not move) */}
 
             {autoPayMethodOk && autoPay && !autoPayTerms && (
               <p data-testid="autopay-place-hint" role="status" aria-live="polite" className="text-sm font-semibold text-center" style={{ color: brandColor }}>
@@ -3406,10 +3499,12 @@ const Checkout = () => {
             type="button"
             data-testid="checkout-bar-pay"
             aria-disabled={!canSubmit}
+            aria-describedby={coReasonId} // A11Y-WCAG-1201-D2 B1
             onClick={() => {
               if (submitting) return;
               if (klarnaFix) { klarnaBlocked(); return; } // KLARNA-OPEN-1019
               if (canSubmit) { handlePlaceOrder(); return; }
+              if (!confirmingPay && coAttempt(true)) return; // A11Y-WCAG-1201-D2 B1: focus the first invalid field; otherwise the existing scroll below
               const card = inlinePayRef.current?.parentElement;
               if (card) window.scrollTo({ top: card.getBoundingClientRect().top + window.scrollY - 72, behavior: "smooth" });
             }}
