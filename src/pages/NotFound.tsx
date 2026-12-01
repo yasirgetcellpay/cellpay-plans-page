@@ -50,7 +50,7 @@ const NotFound = () => {
           </a>
         </div>
       </header>
-      <main className="flex-1 max-w-3xl mx-auto w-full px-4 py-10 text-center">
+      <main id="main" className="flex-1 max-w-3xl mx-auto w-full px-4 py-10 text-center">
         <p className="text-sm font-semibold text-muted-foreground">404</p>
         <h1 className="mt-1 text-3xl font-extrabold text-foreground">Page not found</h1>
         <p className="mt-1 text-lg font-semibold text-muted-foreground" lang="es">Página no encontrada</p>

@@ -9,7 +9,7 @@ const SmsTerms = () => { // SMS-34332-1020
   return ( // SMS-34332-1020
     <div className="min-h-screen flex flex-col bg-background" lang="en">{/* // SMS-34332-1020 */}
       <Navbar />{/* // SMS-34332-1020 */}
-      <main className="flex-1 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">{/* // SMS-34332-1020 */}
+      <main id="main" className="flex-1 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">{/* // SMS-34332-1020 */}
         <h1 className="text-3xl font-extrabold text-foreground mb-6">{SMS_TERMS.h1}</h1>{/* // SMS-34332-1020 */}
         <div className="space-y-5 text-muted-foreground leading-relaxed text-sm">{/* // SMS-34332-1020 */}
           {SMS_TERMS.sections.map((s) => ( // SMS-34332-1020

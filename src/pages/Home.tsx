@@ -373,7 +373,7 @@ const Home = () => {
         </div>
       </section>
 
-      <main className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
+      <main id="main" className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6 max-w-3xl w-full">
           {carriers.map((carrier, idx) => (
             <Link

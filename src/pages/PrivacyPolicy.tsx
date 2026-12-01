@@ -31,7 +31,7 @@ const PrivacyPolicy = () => {
   return (
   <div className="min-h-screen flex flex-col bg-background" lang={pg.lang}>
     <Navbar />
-    <main className="flex-1 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <main id="main" className="flex-1 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <h1 className="text-3xl font-extrabold text-foreground mb-6">{pg.h1}</h1>
       <div className="space-y-5 text-muted-foreground leading-relaxed text-sm">
         <p><strong className="text-foreground">{pg.effectiveLabel}</strong> {pg.effectiveDate}</p>

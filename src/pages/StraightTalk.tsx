@@ -231,8 +231,8 @@ const StraightTalk = () => {
           {/* // ST-ORGANIC-1119 */}{ST_ORG_FAQS.map(({ q, a }) => <div key={q} className="mb-4"><h3 className="font-bold">{q}</h3><p className="text-sm text-muted-foreground mt-1">{a}</p></div>)}
         </section> // ST-ORGANIC-1119
       )}{/* // ST-ORGANIC-1119 */}
-      </main>{/* A11Y-WCAG-1201 A2 */}
       <PaymentBar />
+      </main>{/* A11Y-WCAG-1201 A2: PaymentBar inside main (region) */}
       <CarrierFooter brandColor={brandColor} carrierName="Straight Talk" />
     </div>
   );

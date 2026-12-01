@@ -326,8 +326,8 @@ const Verizon = () => {
         </a>
       </p>
 
-      </main>{/* A11Y-WCAG-1201 A2 */}
       <PaymentBar lang={lang} />
+      </main>{/* A11Y-WCAG-1201 A2: PaymentBar inside main (region) */}
       <CarrierFooter brandColor={BRAND} carrierName="Verizon" lang={lang} />
     </div>
   );

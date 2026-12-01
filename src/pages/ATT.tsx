@@ -234,8 +234,8 @@ const ATT = () => {
         </div>
       </div>
 
-      </main>{/* A11Y-WCAG-1201 A2 */}
       <PaymentBar />
+      </main>{/* A11Y-WCAG-1201 A2: PaymentBar inside main (region) */}
       <CarrierFooter brandColor={BRAND} carrierName="AT&T" />
     </div>
   );
