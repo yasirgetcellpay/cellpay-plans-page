@@ -74,7 +74,7 @@ import { merchCfgOfferFor, MERCHCFG_COPY } from "@/lib/declineRecovery"; // AUTO
 import type { KlarnaFunnelEvent, FunnelData } from "@/lib/funnelEvents"; // KLARNA-FUNNEL-1017
 import { klarnaCategoryIds, pickKlarnaCategory, klarnaLocale } from "@/lib/klarnaCategory"; // KLARNA-CAT-1017
 import { firstMissingKlarnaField, type KlarnaField } from "@/lib/klarnaMissing"; // KLARNA-OPEN-1019
-import { a11yText, a11yFill, parseColor } from "@/lib/a11yColor"; // A11Y-WCAG-1201-D3 B3 // ES-BROWSER-AP-OFFER-1201: + parseColor
+import { a11yText, a11yFill } from "@/lib/a11yColor"; // A11Y-WCAG-1201-D3 B3
 import { klarnaOrderResponseReason, klarnaOrderExceptionReason, klarnaOrderFailureOnce } from "@/lib/klarnaOrderCreate"; // KLARNA-ORDER-CREATE-HARDEN-1105
 // A11Y-WCAG-1201-D3 (2.4.11): scroll a keyboard-focused control just clear of the fixed phone pay bar (the bar stays visible). No-op for mouse/touch focus.
 function a11yClearPayBar(bar: HTMLElement | null, el: Element | null) {
@@ -380,6 +380,21 @@ const AP_COPY = {
 // ES-BROWSER-AP-OFFER-1201: browser language (navigator.language, else navigator.languages[0]) starts with "es". Display only; no storage, no network.
 const esBrowserLanguage = (): boolean => { try { const l = (typeof navigator !== "undefined" && (navigator.language || (navigator.languages && navigator.languages[0]))) || ""; return /^es(?:[-_]|$)/i.test(String(l)); } catch { return false; } }; // ES-BROWSER-AP-OFFER-1201
 
+// ES-BROWSER-AP-OFFER-1201: local colour parse so the shared a11yColor chunk is not re-exported / grown (MSG5: +3 B gzip on every lander).
+const esOfferParseColor = (c: string): [number, number, number] | null => { // ES-BROWSER-AP-OFFER-1201
+  const s = (c || "").trim().toLowerCase(); // ES-BROWSER-AP-OFFER-1201
+  let m = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/); // ES-BROWSER-AP-OFFER-1201
+  if (m) { const h = m[1].length === 3 ? m[1].split("").map((x) => x + x).join("") : m[1]; return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number]; } // ES-BROWSER-AP-OFFER-1201
+  m = s.match(/^hsla?\(\s*([\d.]+)(?:deg)?[\s,]+([\d.]+)%[\s,]+([\d.]+)%/); // ES-BROWSER-AP-OFFER-1201
+  if (m) { // ES-BROWSER-AP-OFFER-1201
+    const h = +m[1], sp = +m[2] / 100, l = +m[3] / 100; // ES-BROWSER-AP-OFFER-1201
+    const k = (n: number) => (n + h / 30) % 12; // ES-BROWSER-AP-OFFER-1201
+    const a = sp * Math.min(l, 1 - l); // ES-BROWSER-AP-OFFER-1201
+    const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); // ES-BROWSER-AP-OFFER-1201
+    return [Math.round(255 * f(0)), Math.round(255 * f(8)), Math.round(255 * f(4))]; // ES-BROWSER-AP-OFFER-1201
+  } // ES-BROWSER-AP-OFFER-1201
+  return null; // ES-BROWSER-AP-OFFER-1201
+}; // ES-BROWSER-AP-OFFER-1201
 const Checkout = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -1735,7 +1750,7 @@ const Checkout = () => {
   const brandColor = state.brandColor;
   const brandTxt = a11yText(brandColor); const brandFillA = a11yFill(brandColor); // A11Y-WCAG-1201-D3 B3: AA text/fill colors (unchanged for carriers that already pass)
   // ES-BROWSER-AP-OFFER-1201: link colour vs the offer-box tint (color-mix 7% brand + 93% white / bg-card), not vs white.
-  const esOfferBoxBg = (() => { const p = parseColor(brandColor); if (!p) return "#ffffff"; const m = (c: number) => Math.round(c * 0.07 + 255 * 0.93); return "#" + [m(p[0]), m(p[1]), m(p[2])].map((x) => x.toString(16).padStart(2, "0")).join(""); })(); // ES-BROWSER-AP-OFFER-1201
+  const esOfferBoxBg = (() => { const p = esOfferParseColor(brandColor); if (!p) return "#ffffff"; const m = (c: number) => Math.round(c * 0.07 + 255 * 0.93); return "#" + [m(p[0]), m(p[1]), m(p[2])].map((x) => x.toString(16).padStart(2, "0")).join(""); })(); // ES-BROWSER-AP-OFFER-1201
   const esOfferLinkTxt = a11yText(brandColor, esOfferBoxBg); // ES-BROWSER-AP-OFFER-1201
   // CONSENT-TERMS-1014: consent line shown directly above PLACE ORDER NOW
   const consentLine = (<p className="text-xs text-muted-foreground text-center leading-snug">{lang === "es" ? <>Al realizar su pedido, acepta nuestros <a href="/terms-and-conditions" target="_blank" rel="noopener" className="underline">Términos</a> y recibir recordatorios de pago y ofertas por correo electrónico. Puede darse de baja en todo momento.</> : <>By placing your order you agree to our <a href="/terms-and-conditions" target="_blank" rel="noopener" className="underline">Terms</a> and to receive payment reminders and offers by email. Unsubscribe anytime.</>}</p>); // QA-1023-CUAL-2
