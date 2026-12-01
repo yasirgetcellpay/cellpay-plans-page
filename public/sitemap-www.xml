@@ -499,6 +499,18 @@
     <priority>0.3</priority>
   </url>
   <url>
+    <loc>https://www.cellpay.us/sms-terms</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://www.cellpay.us/digital-millennium-copyright-act-dmca-compliance.html</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
     <loc>https://www.cellpay.us/how-to-pay/lyca-mobile</loc>
     <lastmod>2026-10-11</lastmod>
     <changefreq>monthly</changefreq>
