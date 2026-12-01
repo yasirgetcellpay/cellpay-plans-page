@@ -3509,7 +3509,7 @@ const Checkout = () => {
               const card = inlinePayRef.current?.parentElement;
               if (card) window.scrollTo({ top: card.getBoundingClientRect().top + window.scrollY - 72, behavior: "smooth" });
             }}
-            className={`flex-1 min-w-0 h-[46px] rounded-lg px-2 hover:opacity-90 text-primary-foreground font-bold text-[clamp(11px,3.5vw,13px)] whitespace-nowrap leading-tight transition-all active:scale-[0.97] inline-flex items-center justify-center gap-2 ${canSubmit ? "" : "opacity-60"}`}
+            className={`flex-1 min-w-0 h-[46px] min-h-[24px] rounded-lg px-2 hover:opacity-90 text-primary-foreground font-bold text-[clamp(11px,3.5vw,13px)] whitespace-nowrap leading-tight transition-all active:scale-[0.97] inline-flex items-center justify-center gap-2 ${canSubmit ? "" : "opacity-60"}`}
             style={{ backgroundColor: brandColor }}
           >
             {submitting ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
