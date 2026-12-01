@@ -74,6 +74,7 @@ import { merchCfgOfferFor, MERCHCFG_COPY } from "@/lib/declineRecovery"; // AUTO
 import type { KlarnaFunnelEvent, FunnelData } from "@/lib/funnelEvents"; // KLARNA-FUNNEL-1017
 import { klarnaCategoryIds, pickKlarnaCategory, klarnaLocale } from "@/lib/klarnaCategory"; // KLARNA-CAT-1017
 import { firstMissingKlarnaField, type KlarnaField } from "@/lib/klarnaMissing"; // KLARNA-OPEN-1019
+import { a11yText, a11yFill } from "@/lib/a11yColor"; // A11Y-WCAG-1201-D3 B3
 import { klarnaOrderResponseReason, klarnaOrderExceptionReason, klarnaOrderFailureOnce } from "@/lib/klarnaOrderCreate"; // KLARNA-ORDER-CREATE-HARDEN-1105
 
 interface LocationState {
@@ -1515,6 +1516,24 @@ const Checkout = () => {
     if (paymentMethod === "card") void placeOrderRef.current?.(); // AUTOPAY-MERCHCFG-1101
   }, [merchCfgPayOnce, autoPay, autoPayTerms, submitting, paymentMethod]); // AUTOPAY-MERCHCFG-1101
   const payBarRef = useRef<HTMLDivElement | null>(null);
+  // A11Y-WCAG-1201-D3 (2.4.11): a control reached by keyboard must not sit under the fixed phone pay bar. The bar stays visible; the page scrolls just enough to clear it.
+  useEffect(() => {
+    const onFocusIn = (e: FocusEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (!el || typeof el.getBoundingClientRect !== "function") return;
+      try { if (!el.matches(":focus-visible")) return; } catch { /* older browsers: continue */ }
+      requestAnimationFrame(() => {
+        const bar = payBarRef.current;
+        if (!bar || bar.contains(el) || document.activeElement !== el) return;
+        const b = bar.getBoundingClientRect();
+        if (b.height <= 0 || b.top >= window.innerHeight) return;
+        const r = el.getBoundingClientRect();
+        if (r.bottom > b.top && r.top < b.bottom) window.scrollBy({ top: Math.ceil(r.bottom - b.top) + 8, behavior: "auto" });
+      });
+    };
+    document.addEventListener("focusin", onFocusIn);
+    return () => document.removeEventListener("focusin", onFocusIn);
+  }, []); // A11Y-WCAG-1201-D3
   const [payBarShown, setPayBarShown] = useState(false);
   useEffect(() => {
     if (loading || !state || paymentMethod === "paypal") { setPayBarShown(false); return; }
@@ -1700,6 +1719,7 @@ const Checkout = () => {
   }
 
   const brandColor = state.brandColor;
+  const brandTxt = a11yText(brandColor); const brandFillA = a11yFill(brandColor); // A11Y-WCAG-1201-D3 B3: AA text/fill colors (unchanged for carriers that already pass)
   // CONSENT-TERMS-1014: consent line shown directly above PLACE ORDER NOW
   const consentLine = (<p className="text-xs text-muted-foreground text-center leading-snug">{lang === "es" ? <>Al realizar su pedido, acepta nuestros <a href="/terms-and-conditions" target="_blank" rel="noopener" className="underline">Términos</a> y recibir recordatorios de pago y ofertas por correo electrónico. Puede darse de baja en todo momento.</> : <>By placing your order you agree to our <a href="/terms-and-conditions" target="_blank" rel="noopener" className="underline">Terms</a> and to receive payment reminders and offers by email. Unsubscribe anytime.</>}</p>); // QA-1023-CUAL-2
   const total = validation?.total ?? Number(state.amount);
@@ -1839,8 +1859,8 @@ const Checkout = () => {
   const coShow = (f: string) => !!coErr[f] && coOrder.includes(f) && (coTried || !!coTouched[f] || (f === "email" && email.length > 3));
   const coNameBad = (f: string) => coCardForm && nameDigitsBad && (f === "first" || f === "last");
   const coTermsBad = paymentMethod !== "paypal" && (!agreedTerms || (autoPay && !autoPayTerms));
-  const coFirstBad = coOrder.find((f) => !!coErr[f] || coNameBad(f)) || (coTermsBad ? "terms" : null);
-  const coReason = !canSubmit && !submitting && !confirmingPay && coFirstBad ? (coFirstBad === "terms" ? (lang === "es" ? "Acepte los términos para continuar" : "Please accept the terms to continue") : (coErr[coFirstBad] || nameDigitsMsg)) : null;
+  const coFirstBad = coOrder.find((f) => !!coErr[f] || coNameBad(f)) || (coTermsBad ? (agreedTerms && autoPay && !autoPayTerms ? "autopayterms" : "terms") : null); // A11Y-WCAG-1201-D3: only Auto Pay terms missing -> focus that box
+  const coReason = !canSubmit && !submitting && !confirmingPay && coFirstBad ? (coFirstBad === "terms" || coFirstBad === "autopayterms" ? (lang === "es" ? "Acepte los términos para continuar" : "Please accept the terms to continue") : (coErr[coFirstBad] || nameDigitsMsg)) : null;
   const coReasonId = coReason && paymentMethod !== "paypal" ? "co-place-reason" : undefined;
   const coTouch = (f: string) => setCoTouched((t) => (t[f] ? t : { ...t, [f]: true }));
   const coA = (f: string) => { const ids = [coShow(f) ? `co-err-${f}` : "", coNameBad(f) ? "co-err-name" : ""].filter(Boolean).join(" "); return { id: `co-f-${f}`, "aria-invalid": coShow(f) || coNameBad(f) || undefined, "aria-describedby": ids || undefined }; };
@@ -1852,7 +1872,7 @@ const Checkout = () => {
     if (!coFirstBad) return false;
     const el = document.getElementById(`co-f-${coFirstBad}`) as HTMLElement | null;
     if (!el) return false;
-    if (coFirstBad === "terms" && fromBar) { el.focus({ preventScroll: true }); return false; }
+    if ((coFirstBad === "terms" || coFirstBad === "autopayterms") && fromBar) { el.focus({ preventScroll: true }); return false; }
     el.scrollIntoView({ block: "center" });
     el.focus({ preventScroll: true });
     return true;
@@ -2919,7 +2939,7 @@ const Checkout = () => {
 
       <main id="main">{/* A11Y-WCAG-1201 A2 */}
       {/* Hero */}
-      <section className="text-primary-foreground py-3 text-center" style={{ backgroundColor: brandColor }}>
+      <section className="text-primary-foreground py-3 text-center" style={{ backgroundColor: brandFillA.bg, color: brandFillA.fg }}>
         <h1 className="text-xl font-extrabold">{tr.rechargeTitle(state.carrierName)}</h1>
       </section>
 
@@ -2943,7 +2963,7 @@ const Checkout = () => {
               {tax > 0 && <div className="flex justify-between"><span className="text-muted-foreground">{tr.tax}</span><span className="font-medium text-foreground">${Number(tax).toFixed(2)}</span></div>}
               <div className="border-t border-border pt-2 flex justify-between font-bold">
                 <span className="text-foreground">{tr.total}</span>
-                <span style={{ color: brandColor }}>${Number(total).toFixed(2)}</span>
+                <span style={{ color: brandTxt }}>${Number(total).toFixed(2)}</span>
               </div>
             </div>
           </div>
@@ -2966,7 +2986,7 @@ const Checkout = () => {
             <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
             <input type="email" autoComplete="email" placeholder={tr.emailPlaceholder} aria-label={tr.emailPlaceholder} {...coA("email")} value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => { setEmail(cleanEmail(email)); coTouch("email"); }} /* DECLINE-RECOVERY-1014 */
               className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
-              style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+              style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
             {coL("email", tr.emailPlaceholder)}
             {coE("email")}{/* DECLINE-RECOVERY-1014: same tr.invalidEmail text, same rule (len > 3), now also after blur / attempt */}
             </div>
@@ -3009,14 +3029,14 @@ const Checkout = () => {
                 <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
                 <input type="text" required autoComplete="given-name" placeholder={`${tr.firstName} *`} aria-label={tr.firstName} {...coA("first")} onBlur={() => coTouch("first")} value={firstName} onChange={(e) => setFirstName(e.target.value)}
                   className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
-                  style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                  style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
                 {coL("first", `${tr.firstName} *`)}
                 {coE("first")}
                 </div>
                 <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
                 <input type="text" required autoComplete="family-name" placeholder={`${tr.lastName} *`} aria-label={tr.lastName} {...coA("last")} onBlur={() => coTouch("last")} value={lastName} onChange={(e) => setLastName(e.target.value)}
                   className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
-                  style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                  style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
                 {coL("last", `${tr.lastName} *`)}
                 {coE("last")}
                 </div>
@@ -3025,7 +3045,7 @@ const Checkout = () => {
               <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
               <select aria-label={tr.country} {...coA("country")} onBlur={() => coTouch("country")} autoComplete="country" value={country} onChange={(e) => { setCountry(e.target.value); setRegionId(""); setRegionOther(false); }}
                 className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:border-transparent"
-                style={{ "--tw-ring-color": brandColor } as React.CSSProperties}>
+                style={{ "--tw-ring-color": brandTxt } as React.CSSProperties}>
                 {SUPPORTED_COUNTRIES.map((c) => (
                   <option key={c.code} value={c.code}>{c.name}</option>
                 ))}
@@ -3037,7 +3057,7 @@ const Checkout = () => {
               <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
               <input type="text" required autoComplete="address-line1" placeholder={`${tr.streetAddress} *`} aria-label={tr.streetAddress} {...coA("address")} onBlur={() => coTouch("address")} value={address} onChange={(e) => setAddress(e.target.value)}
                 className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
-                style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
               {coL("address", `${tr.streetAddress} *`)}
               {coE("address")}
               </div>
@@ -3045,7 +3065,7 @@ const Checkout = () => {
                 <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
                 <input type="text" required autoComplete="address-level2" placeholder={`${tr.city} *`} aria-label={tr.city} {...coA("city")} onBlur={() => coTouch("city")} value={city} onChange={(e) => setCity(e.target.value)}
                   className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
-                  style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                  style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
                 {coL("city", `${tr.city} *`)}
                 {coE("city")}
                 </div>
@@ -3067,7 +3087,7 @@ const Checkout = () => {
                       }
                     }}
                     className="peer w-full h-11 px-3 rounded-lg border border-input bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:border-transparent"
-                    style={{ "--tw-ring-color": brandColor } as React.CSSProperties}
+                    style={{ "--tw-ring-color": brandTxt } as React.CSSProperties}
                   >
                     <option value="">{tr.state}</option>
                     {subdivisions.map((s) => (
@@ -3091,7 +3111,7 @@ const Checkout = () => {
                       onChange={(e) => setRegionId(e.target.value.toUpperCase().slice(0, 10))}
                       maxLength={10}
                       className="peer h-11 w-full px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
-                      style={{ "--tw-ring-color": brandColor } as React.CSSProperties}
+                      style={{ "--tw-ring-color": brandTxt } as React.CSSProperties}
                     />
                     {coL("region", tr.stateProvince)}
                     {coE("region")}{/* A11Y-WCAG-1201-D2 B1/B2 */}
@@ -3109,7 +3129,7 @@ const Checkout = () => {
                 <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
                 <input type="text" inputMode="numeric" autoComplete="postal-code" placeholder={tr.zip} aria-label={tr.zip} {...coA("zip")} onBlur={() => coTouch("zip")} value={cardZip} onChange={(e) => setCardZip(e.target.value.replace(/\D/g, "").slice(0, 5))} maxLength={5}
                   className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
-                  style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                  style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
                 {coL("zip", tr.zip)}
                 {coE("zip")}
                 </div>
@@ -3117,7 +3137,7 @@ const Checkout = () => {
               <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
               <input type="text" inputMode="numeric" autoComplete="cc-number" placeholder={tr.cardNumber} aria-label={tr.cardNumber} {...coA("card")} onBlur={() => coTouch("card")} value={cardNumber} onChange={(e) => setCardNumber(formatCardNumber(e.target.value))} maxLength={19}
                 className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
-                style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
               {coL("card", tr.cardNumber)}
               {coE("card")}
               </div>
@@ -3125,14 +3145,14 @@ const Checkout = () => {
                 <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
                 <input type="text" inputMode="numeric" autoComplete="cc-exp" placeholder={tr.expiry} aria-label={tr.expiry} {...coA("exp")} onBlur={() => coTouch("exp")} value={cardExpiry} onChange={(e) => setCardExpiry(formatExpiry(e.target.value))} maxLength={5}
                   className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
-                  style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                  style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
                 {coL("exp", tr.expiry)}
                 {coE("exp")}
                 </div>
                 <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
                 <input type="text" inputMode="numeric" autoComplete="cc-csc" placeholder={tr.cvv} aria-label={tr.cvv} {...coA("cvv")} onBlur={() => coTouch("cvv")} value={cardCvv} onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, "").slice(0, 4))} maxLength={4}
                   className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
-                  style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                  style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
                 {coL("cvv", tr.cvv)}
                 {coE("cvv")}
                 </div>
@@ -3164,26 +3184,26 @@ const Checkout = () => {
                     <div className="grid grid-cols-2 gap-3" data-testid="paypal-name">
                       <div>
                         <input ref={ppFirstElRef} type="text" required autoComplete="given-name" placeholder={`${tr.firstName} *`} aria-label={tr.firstName} aria-invalid={bad.first && ppTried} value={firstName} onChange={(e) => setFirstName(e.target.value)}
-                          className={`w-full ${cls(bad.first)}`} style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                          className={`w-full ${cls(bad.first)}`} style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
                         {fe(bad.first, nameDigitsBad ? nameDigitsMsg : es ? "Escriba su nombre" : "Enter your first name")}{/* NAME-DIGITS-1014 */}
                       </div>
                       <div>
                         <input ref={ppLastElRef} type="text" required autoComplete="family-name" placeholder={`${tr.lastName} *`} aria-label={tr.lastName} aria-invalid={bad.last && ppTried} value={lastName} onChange={(e) => setLastName(e.target.value)}
-                          className={`w-full ${cls(bad.last)}`} style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                          className={`w-full ${cls(bad.last)}`} style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
                         {fe(bad.last, es ? "Escriba su apellido" : "Enter your last name")}
                       </div>
                     </div>
                     <div data-testid="paypal-email">
                       <input ref={ppEmailElRef} type="email" inputMode="email" autoComplete="email" placeholder={es ? "Correo electrónico para su recibo *" : "Email for your receipt *"} aria-label={es ? "Correo electrónico para su recibo" : "Email for your receipt"} aria-invalid={bad.email && ppTried} value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => setEmail(cleanEmail(email))} /* DECLINE-RECOVERY-1014 */
-                        className={`w-full ${cls(bad.email)}`} style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                        className={`w-full ${cls(bad.email)}`} style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
                       {fe(bad.email, es ? "Escriba un correo electrónico válido" : "Enter a valid email address")}
                     </div>
                     <label className="flex items-start gap-3 cursor-pointer" data-testid="paypal-terms">
                       <input ref={ppTermsElRef} type="checkbox" checked={agreedTerms} aria-invalid={bad.terms && ppTried} onChange={(e) => setAgreedTerms(e.target.checked)}
-                        className={`mt-0.5 h-5 w-5 shrink-0 rounded ${bad.terms && ppTried ? "border-destructive" : "border-input"}`} style={{ accentColor: brandColor }} />
+                        className={`mt-0.5 h-5 w-5 shrink-0 rounded ${bad.terms && ppTried ? "border-destructive" : "border-input"}`} style={{ accentColor: brandTxt }} />
                       <span className="text-sm text-foreground leading-relaxed">
                         {tr.agreeTerms}{" "}
-                        <a href="/terms-and-conditions" target="_blank" rel="noopener" className="underline font-semibold" style={{ color: brandColor }}>
+                        <a href="/terms-and-conditions" target="_blank" rel="noopener" className="underline font-semibold" style={{ color: brandTxt }}>
                           {tr.termsAndConditions}
                         </a>{" "}
                         {tr.agreeTermsSuffix}
@@ -3198,7 +3218,7 @@ const Checkout = () => {
                       </p>
                     )}
                     {!anyBad && (
-                      <p role="status" className="text-sm font-semibold" style={{ color: brandColor }} data-testid="paypal-details-ready">
+                      <p role="status" className="text-sm font-semibold" style={{ color: brandTxt }} data-testid="paypal-details-ready">
                         {es ? "Todo listo. Toque PayPal para pagar." : "All set. Tap PayPal to pay."}
                       </p>
                     )}
@@ -3229,39 +3249,39 @@ const Checkout = () => {
                   <label className="text-xs text-muted-foreground mb-1 block">{tr.firstName} <span className="text-destructive">*</span></label>
                   <input data-klarna-field="first_name" aria-invalid={klarnaMissingField === "first_name" ? true : undefined} type="text" placeholder={tr.firstName} value={klarnaFirstName} onChange={(e) => setKlarnaFirstName(e.target.value)}
                     className={`w-full h-11 px-4 rounded-lg border bg-muted/40 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 ${klarnaMissingField === "first_name" ? "border-destructive" : "border-input focus:border-transparent"}`}
-                    style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                    style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
                 </div>
                 <div>
                   <label className="text-xs text-muted-foreground mb-1 block">{tr.lastName} <span className="text-destructive">*</span></label>
                   <input data-klarna-field="last_name" aria-invalid={klarnaMissingField === "last_name" ? true : undefined} type="text" placeholder={tr.lastName} value={klarnaLastName} onChange={(e) => setKlarnaLastName(e.target.value)}
                     className={`w-full h-11 px-4 rounded-lg border bg-muted/40 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 ${klarnaMissingField === "last_name" ? "border-destructive" : "border-input focus:border-transparent"}`}
-                    style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                    style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
                 </div>
               </div>
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">{tr.billPayerPhone} <span className="text-destructive">*</span></label>
                 <input data-klarna-field="phone" aria-invalid={klarnaMissingField === "phone" ? true : undefined} type="tel" placeholder="(000) 000-0000" value={klarnaPhone} onChange={(e) => setKlarnaPhone(e.target.value)}
                   className={`w-full h-11 px-4 rounded-lg border bg-muted/40 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 ${klarnaMissingField === "phone" ? "border-destructive" : "border-input focus:border-transparent"}`}
-                  style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                  style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
               </div>
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">{tr.streetAddress} <span className="text-destructive">*</span></label>
                 <input data-klarna-field="address" aria-invalid={klarnaMissingField === "address" ? true : undefined} type="text" placeholder={tr.streetAddress} value={klarnaAddress} onChange={(e) => setKlarnaAddress(e.target.value)}
                   className={`w-full h-11 px-4 rounded-lg border bg-muted/40 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 ${klarnaMissingField === "address" ? "border-destructive" : "border-input focus:border-transparent"}`}
-                  style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                  style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs text-muted-foreground mb-1 block">{tr.city} <span className="text-destructive">*</span></label>
                   <input data-klarna-field="city" aria-invalid={klarnaMissingField === "city" ? true : undefined} type="text" placeholder={tr.city} value={klarnaCity} onChange={(e) => setKlarnaCity(e.target.value)}
                     className={`w-full h-11 px-4 rounded-lg border bg-muted/40 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 ${klarnaMissingField === "city" ? "border-destructive" : "border-input focus:border-transparent"}`}
-                    style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                    style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
                 </div>
                 <div>
                   <label className="text-xs text-muted-foreground mb-1 block">{tr.stateProvince} <span className="text-destructive">*</span></label>
                   <input data-klarna-field="state" aria-invalid={klarnaMissingField === "state" ? true : undefined} type="text" placeholder={tr.state} value={klarnaState} onChange={(e) => setKlarnaState(e.target.value.toUpperCase())}
                     className={`w-full h-11 px-4 rounded-lg border bg-muted/40 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 ${klarnaMissingField === "state" ? "border-destructive" : "border-input focus:border-transparent"}`}
-                    style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                    style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -3269,13 +3289,13 @@ const Checkout = () => {
                   <label className="text-xs text-muted-foreground mb-1 block">{tr.country} <span className="text-destructive">*</span></label>
                   <input data-klarna-field="country" aria-invalid={klarnaMissingField === "country" ? true : undefined} type="text" placeholder={lang === "es" ? "Estados Unidos" : "United States"} value={klarnaCountry} onChange={(e) => setKlarnaCountry(e.target.value)}
                     className={`w-full h-11 px-4 rounded-lg border bg-muted/40 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 ${klarnaMissingField === "country" ? "border-destructive" : "border-input focus:border-transparent"}`}
-                    style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                    style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
                 </div>
                 <div>
                   <label className="text-xs text-muted-foreground mb-1 block">{tr.zip} <span className="text-destructive">*</span></label>
                   <input data-klarna-field="zip" aria-invalid={klarnaMissingField === "zip" ? true : undefined} type="text" placeholder={tr.zipCode} value={klarnaZip} onChange={(e) => setKlarnaZip(e.target.value.replace(/\D/g, "").slice(0, 5))} maxLength={5}
                     className={`w-full h-11 px-4 rounded-lg border bg-muted/40 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 ${klarnaMissingField === "zip" ? "border-destructive" : "border-input focus:border-transparent"}`}
-                    style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
+                    style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
                 </div>
               </div>
             </div>
@@ -3288,10 +3308,10 @@ const Checkout = () => {
           <div className="bg-card rounded-xl border border-border p-5 space-y-4">
             <label className={paymentMethod === "paypal" ? "hidden" : "flex items-start gap-3 cursor-pointer"}>{/* PAYPAL-UX-1009: PayPal shows this checkbox inside its own panel */}
               <input type="checkbox" id="co-f-terms" aria-invalid={(coTried && coTermsBad && !agreedTerms) || undefined} checked={agreedTerms} onChange={(e) => setAgreedTerms(e.target.checked)} aria-describedby="co-terms-text"
-                className="mt-0.5 h-5 w-5 shrink-0 rounded border-input" style={{ accentColor: brandColor }} />
+                className="mt-0.5 h-5 w-5 shrink-0 rounded border-input" style={{ accentColor: brandTxt }} />
               <span id="co-terms-text" className="text-sm text-foreground leading-relaxed">{/* A11Y-WCAG-1201 A8 */}
                 {tr.agreeTerms}{" "}
-                <a href="/terms-and-conditions" target="_blank" rel="noopener" className="underline font-semibold" style={{ color: brandColor }}>
+                <a href="/terms-and-conditions" target="_blank" rel="noopener" className="underline font-semibold" style={{ color: brandTxt }}>
                   {tr.termsAndConditions}
                 </a>{" "}
                 {tr.agreeTermsSuffix}
@@ -3303,14 +3323,14 @@ const Checkout = () => {
               <>
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input type="checkbox" checked={saveCard} onChange={(e) => setSaveCard(e.target.checked)} aria-describedby="co-savecard-text"
-                    className="mt-0.5 h-5 w-5 shrink-0 rounded border-input" style={{ accentColor: brandColor }} />
+                    className="mt-0.5 h-5 w-5 shrink-0 rounded border-input" style={{ accentColor: brandTxt }} />
                   <span id="co-savecard-text" className="text-sm text-foreground leading-relaxed">{/* A11Y-WCAG-1201 A8 */}
                     <span className="font-semibold text-foreground">{tr.saveCard}</span>{" "}
                     <button
                       type="button"
                       onClick={() => setShowSaveInfoTip(true)}
                       className="underline font-semibold"
-                      style={{ color: brandColor }}
+                      style={{ color: brandTxt }}
                     >
                       {tr.saveCardWhats}
                     </button>
@@ -3322,9 +3342,9 @@ const Checkout = () => {
                 {/* AUTOPAY-VISIBLE-1013: the Auto Pay box shows for every payment method; ticking it on a non-Auto Pay method switches to one that supports it */}
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input type="checkbox" checked={autoPay} aria-describedby="co-autopay-offer" onChange={(e) => { if (e.target.checked && !autoPayMethodOk) { apSwitchToCapable(); setAutoPay(true); } else { setAutoPay(e.target.checked); } }} // AUTOPAY-VISIBLE-1013
-                    className="mt-0.5 h-5 w-5 shrink-0 rounded border-input" style={{ accentColor: brandColor }} />
+                    className="mt-0.5 h-5 w-5 shrink-0 rounded border-input" style={{ accentColor: brandTxt }} />
                   <span id="co-autopay-offer" data-testid="autopay-offer" className="flex-1 text-sm leading-snug rounded-lg border-2 px-3 py-3 -mt-1 shadow-sm" style={{ borderColor: brandColor, backgroundColor: `color-mix(in srgb, ${brandColor} 7%, transparent)` }}>{/* AUTOPAY-PUSH-1012: more visible, still unticked by default */}
-                    <span data-testid="autopay-offer-badge" className="inline-block mb-1 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white" style={{ backgroundColor: brandColor }}>{apCopy.offerBadge}</span>
+                    <span data-testid="autopay-offer-badge" className="inline-block mb-1 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white" style={{ backgroundColor: brandFillA.bg, color: brandFillA.fg }}>{apCopy.offerBadge}</span>
                     <span className="block text-base font-extrabold text-foreground">{apCopy.offerTitle}</span>
                     <span className="block text-muted-foreground mt-0.5">{apCopy.offerBenefit}</span>
                     <span data-testid="autopay-offer-how" className="block text-muted-foreground mt-1">{apCopy.offerHow}</span>
@@ -3351,7 +3371,7 @@ const Checkout = () => {
                       </p>
                       <p className="text-sm text-foreground leading-relaxed">
                         {apCopy.cancelLead}
-                        <a href="/faq" target="_blank" rel="noopener noreferrer" className="underline font-semibold" style={{ color: brandColor }}>{apCopy.cancelLink}</a>
+                        <a href="/faq" target="_blank" rel="noopener noreferrer" className="underline font-semibold" style={{ color: brandTxt }}>{apCopy.cancelLink}</a>
                         {apCopy.cancelTail}
                       </p>
                       {paymentMethod === "googlepay" && (
@@ -3361,8 +3381,8 @@ const Checkout = () => {
 
 
                     <label className="flex items-start gap-3 cursor-pointer">
-                      <input type="checkbox" checked={autoPayTerms} onChange={(e) => setAutoPayTerms(e.target.checked)} aria-describedby="co-autopay-disclosure"
-                        className="mt-0.5 h-5 w-5 shrink-0 rounded border-input" style={{ accentColor: brandColor }} />
+                      <input type="checkbox" id="co-f-autopayterms" checked={autoPayTerms} onChange={(e) => setAutoPayTerms(e.target.checked)} aria-describedby="co-autopay-disclosure"
+                        className="mt-0.5 h-5 w-5 shrink-0 rounded border-input" style={{ accentColor: brandTxt }} />
                       <span data-testid="autopay-consent" className="text-sm font-bold text-foreground">{AP_CYCLE_CONFIRMED ? apCopy.consentConfirmed : apCopy.consent}</span>
                     </label>
 
@@ -3455,7 +3475,7 @@ const Checkout = () => {
                 onMouseDown={(e) => { if (!canSubmit && !klarnaFix) e.preventDefault(); }} // A11Y-WCAG-1201-D2 B1-fix: a not-ready tap does not blur the field first, so no blur error shifts the button under the finger; onClick then shows all errors + focuses the first invalid field
                 onClick={() => { if (klarnaFix) { klarnaBlocked(); return; } if (!canSubmit) { if (!submitting && !confirmingPay) coAttempt(); return; } handlePlaceOrder(); }} // KLARNA-OPEN-1019 // A11Y-WCAG-1201-D2 B1: not ready -> show errors + focus, never submits
                 className={`w-full h-[56px] rounded-lg hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground font-bold text-lg transition-all active:scale-[0.97] flex items-center justify-center gap-2 ${klarnaFix ? "opacity-50" : ""} ${payBarShown ? "invisible" : ""}`} // KLARNA-OPEN-1019
-                style={{ backgroundColor: brandColor, ...(!canSubmit && !klarnaFix && !submitting ? { opacity: 0.5, cursor: "not-allowed" } : {}) }} // A11Y-WCAG-1201-D2 B1: same look as the old disabled state
+                style={{ backgroundColor: brandFillA.bg, color: brandFillA.fg, ...(!canSubmit && !klarnaFix && !submitting ? { opacity: 0.5, cursor: "not-allowed" } : {}) }} // A11Y-WCAG-1201-D2 B1: same look as the old disabled state
               >
                 {submitting ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
                 {submitting ? tr.processing : tr.placeOrder}
@@ -3464,7 +3484,7 @@ const Checkout = () => {
             {paymentMethod !== "paypal" && <p id="co-place-reason" className={coTried && coReason ? "text-xs text-destructive text-center" : "sr-only"}>{coReason || ""}</p>}{/* A11Y-WCAG-1201-D2 B1: reason for a not-ready PLACE ORDER (sr-only until an attempt; below the button, so the button does not move) */}
 
             {autoPayMethodOk && autoPay && !autoPayTerms && (
-              <p data-testid="autopay-place-hint" role="status" aria-live="polite" className="text-sm font-semibold text-center" style={{ color: brandColor }}>
+              <p data-testid="autopay-place-hint" role="status" aria-live="polite" className="text-sm font-semibold text-center" style={{ color: brandTxt }}>
                 {apCopy.placeHint}
               </p>
             )}
@@ -3492,7 +3512,7 @@ const Checkout = () => {
              style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 0.5rem)" }}>
           <div className="shrink-0 text-left leading-tight">
             <p className="text-[10px] text-muted-foreground">{tr.total}</p>
-            <p data-testid="checkout-bar-total" className="text-base font-extrabold" style={{ color: brandColor }}>${Number(total).toFixed(2)}</p>
+            <p data-testid="checkout-bar-total" className="text-base font-extrabold" style={{ color: brandTxt }}>${Number(total).toFixed(2)}</p>
           </div>
           <div className="flex-1 min-w-0 flex flex-col gap-1">{/* CONSENT-TERMS-1014 */}
           {consentLine}
@@ -3510,7 +3530,7 @@ const Checkout = () => {
               if (card) window.scrollTo({ top: card.getBoundingClientRect().top + window.scrollY - 72, behavior: "smooth" });
             }}
             className={`flex-1 min-w-0 h-[46px] min-h-[24px] rounded-lg px-2 hover:opacity-90 text-primary-foreground font-bold text-[clamp(11px,3.5vw,13px)] whitespace-nowrap leading-tight transition-all active:scale-[0.97] inline-flex items-center justify-center gap-2 ${canSubmit ? "" : "opacity-60"}`}
-            style={{ backgroundColor: brandColor }}
+            style={{ backgroundColor: brandFillA.bg, color: brandFillA.fg }}
           >
             {submitting ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
             {submitting ? tr.processing : tr.placeOrder}
@@ -3528,7 +3548,7 @@ const Checkout = () => {
             <p className="text-sm text-muted-foreground mb-4">{lang === "es" ? "No se le cobró esta vez." : "You were not charged this time."}</p>
             <div className="flex flex-col gap-2">
               <button type="button" data-testid="dup-confirm-no" onClick={() => { setDupAsk(null); setErrorMsg(null); setShowNotChargedNote(false); setDeclineInfo(null); }}
-                className="w-full px-4 py-2.5 rounded-lg font-bold text-sm text-primary-foreground" style={{ backgroundColor: brandColor }}>
+                className="w-full px-4 py-2.5 rounded-lg font-bold text-sm text-primary-foreground" style={{ backgroundColor: brandFillA.bg, color: brandFillA.fg }}>
                 {lang === "es" ? "No, no cobrar de nuevo" : "No, don't charge again"}
               </button>
               <button type="button" data-testid="dup-confirm-yes" onClick={() => { setDupAsk(null); setErrorMsg(null); setShowNotChargedNote(false); setDeclineInfo(null); dupConfirmRef.current = true; void handlePlaceOrder(); }}
@@ -3547,7 +3567,7 @@ const Checkout = () => {
             <h3 className="text-xl font-bold text-foreground mb-2">{lang === "es" ? "Pago en proceso" : "Payment processing"}</h3>
             <p className="text-sm text-foreground mb-4" data-testid="in-flight-text">{lang === "es" ? "Su pago todavía se está procesando. Espere un momento; no se le cobró de nuevo." : "Your payment is still processing. Please wait a moment — you were not charged again."}</p>
             <button type="button" data-testid="in-flight-ok" onClick={() => { setInFlightNote(false); setErrorMsg(null); setShowNotChargedNote(false); setDeclineInfo(null); }}
-              className="w-full px-4 py-2.5 rounded-lg font-bold text-sm text-primary-foreground" style={{ backgroundColor: brandColor }}>
+              className="w-full px-4 py-2.5 rounded-lg font-bold text-sm text-primary-foreground" style={{ backgroundColor: brandFillA.bg, color: brandFillA.fg }}>
               {lang === "es" ? "Entendido" : "OK"}
             </button>
           </div>
@@ -3571,7 +3591,7 @@ const Checkout = () => {
                 : <>If your refill hasn't arrived in 15 minutes, email support@getcellpay.com with PayPal order <span className="font-mono">{ppPaidNoId}</span>.</>}
             </p>
             <button type="button" onClick={() => navigate(lang === "es" ? "/es" : "/")}
-              className="px-6 py-2 rounded-lg text-primary-foreground font-bold text-sm" style={{ backgroundColor: brandColor }}>
+              className="px-6 py-2 rounded-lg text-primary-foreground font-bold text-sm" style={{ backgroundColor: brandFillA.bg, color: brandFillA.fg }}>
               {lang === "es" ? "Listo" : "Done"}
             </button>
           </div>
@@ -3598,7 +3618,7 @@ const Checkout = () => {
                 : "If you want to try again later, you'll need to approve a new PayPal payment."}
             </p>
             <button type="button" onClick={() => navigate(lang === "es" ? "/es" : "/")}
-              className="px-6 py-2 rounded-lg text-primary-foreground font-bold text-sm" style={{ backgroundColor: brandColor }}>
+              className="px-6 py-2 rounded-lg text-primary-foreground font-bold text-sm" style={{ backgroundColor: brandFillA.bg, color: brandFillA.fg }}>
               {lang === "es" ? "Listo" : "Done"}
             </button>
           </div>
@@ -3616,7 +3636,7 @@ const Checkout = () => {
             ) : <><div className="text-3xl mb-2">❌</div><h3 className="text-xl font-bold text-foreground mb-2">{tr.paymentFailed}</h3></>}
             {!declineInfo && <p className="text-sm text-muted-foreground mb-2">{(loadReason && loadReason.category !== "generic" && pickReasonText(loadReason.category, lang, state.carrierName, state.carrierSlug)) || errorMsg}</p>} {/* LOADTEXT-REASON-1017 */}
             {orsRetry && oursideRetryOn && paymentMethod === orsFailed && (
-              <button type="button" data-testid="ors-retry" className="w-full mb-2 rounded-lg py-2.5 font-bold text-primary-foreground" style={{ backgroundColor: brandColor }}
+              <button type="button" data-testid="ors-retry" className="w-full mb-2 rounded-lg py-2.5 font-bold text-primary-foreground" style={{ backgroundColor: brandFillA.bg, color: brandFillA.fg }}
                 onClick={() => { orsWrite({ retry_clicked: true }); setOrsRetry(false); setErrorMsg(null); setShowNotChargedNote(false); setDeclineInfo(null); void handlePlaceOrder(); }}>
                 {lang === "es" ? "Reintentar" : "Retry"}
               </button>
@@ -3801,7 +3821,7 @@ const Checkout = () => {
               );
             })() : (
             <button type="button" onClick={() => { setErrorMsg(null); setShowNotChargedNote(false); }}
-              className="px-6 py-2 rounded-lg text-primary-foreground font-bold text-sm" style={{ backgroundColor: brandColor }}>
+              className="px-6 py-2 rounded-lg text-primary-foreground font-bold text-sm" style={{ backgroundColor: brandFillA.bg, color: brandFillA.fg }}>
               {tr.tryAgain}
             </button>
             )}
@@ -3904,12 +3924,12 @@ const Checkout = () => {
               <div className="space-y-2">
                 {smartUltraRefund ? null : ultraKind ? <Button type="button" data-testid="ultra-change-amount" className="w-full" onClick={() => toCarrier(state.phone)}>{es ? "Elegir otro monto" : "Choose another amount"}</Button> : pickChoices ? pickChoices.map((b, index) => { // ULTRA-SMART-PREVENT-1024
                   const key = `${b.action}${b.action === "to_carrier" ? "-" + b.to_carrier : ""}`; // LOADTEXT-PICK-1019
-                  return <Button key={`pick-${key}`} type="button" data-testid={`pick-btn-${key}`} disabled={!!retryResolving || refillCarrierLoading} onClick={() => { if (b.action === "ok") close(); else if (b.action === "other_carrier") { setRefillCarrierLoading(true); void import("@/services/apiWrapper").then(({ fetchCarriers }) => fetchCarriers()).then(({ carriers }) => setRefillCarrierPicker(carriers.filter((carrier) => carrier.slug && carrier.name && !/xbox/i.test(carrier.name)).map(({ slug, name }) => ({ slug, name })))).catch(() => toast({ title: es ? "No pudimos cargar las compañías. Inténtelo de nuevo." : "We couldn't load carriers. Please try again.", variant: "destructive" })).finally(() => setRefillCarrierLoading(false)); } else void retry({ label: b.label, action: b.action, ...(b.to_carrier ? { to_carrier: b.to_carrier } : {}) }); }} className={btn + (index === 0 ? " text-primary-foreground" : " border-2 border-border text-foreground bg-background hover:bg-muted")} style={index === 0 ? { backgroundColor: brandColor } : undefined}>{retryResolving === key ? "…" : b.label}</Button>; // LOADTEXT-PICK-1019
+                  return <Button key={`pick-${key}`} type="button" data-testid={`pick-btn-${key}`} disabled={!!retryResolving || refillCarrierLoading} onClick={() => { if (b.action === "ok") close(); else if (b.action === "other_carrier") { setRefillCarrierLoading(true); void import("@/services/apiWrapper").then(({ fetchCarriers }) => fetchCarriers()).then(({ carriers }) => setRefillCarrierPicker(carriers.filter((carrier) => carrier.slug && carrier.name && !/xbox/i.test(carrier.name)).map(({ slug, name }) => ({ slug, name })))).catch(() => toast({ title: es ? "No pudimos cargar las compañías. Inténtelo de nuevo." : "We couldn't load carriers. Please try again.", variant: "destructive" })).finally(() => setRefillCarrierLoading(false)); } else void retry({ label: b.label, action: b.action, ...(b.to_carrier ? { to_carrier: b.to_carrier } : {}) }); }} className={btn + (index === 0 ? " text-primary-foreground" : " border-2 border-border text-foreground bg-background hover:bg-muted")} style={index === 0 ? { backgroundColor: brandFillA.bg, color: brandFillA.fg } : undefined}>{retryResolving === key ? "…" : b.label}</Button>; // LOADTEXT-PICK-1019
                 }) : cause ? choices.map((choice, index) => { // REFUND-RETRY-1018
                   const key = `${choice.action}${choice.action === "to_carrier" ? "-" + choice.to_carrier : ""}`; // REFUND-RETRY-1018
-                  return <Button key={key} type="button" data-testid={`retry-btn-${key}`} disabled={!!retryResolving || choice.disabled} onClick={() => void retry(choice)} className={btn + (index === 0 ? " text-primary-foreground" : " border-2 border-border text-foreground bg-background hover:bg-muted")} style={index === 0 ? { backgroundColor: brandColor } : undefined}>{retryResolving === key ? "…" : choice.label}</Button>; // REFUND-RETRY-1018
+                  return <Button key={key} type="button" data-testid={`retry-btn-${key}`} disabled={!!retryResolving || choice.disabled} onClick={() => void retry(choice)} className={btn + (index === 0 ? " text-primary-foreground" : " border-2 border-border text-foreground bg-background hover:bg-muted")} style={index === 0 ? { backgroundColor: brandFillA.bg, color: brandFillA.fg } : undefined}>{retryResolving === key ? "…" : choice.label}</Button>; // REFUND-RETRY-1018
                 }) : <> {/* // REFUND-RETRY-1018 */}
-                <button type="button" data-testid="refund-try-again" onClick={() => toCarrier(state.phone)} className={btn + " text-primary-foreground"} style={{ backgroundColor: brandColor }}>{es ? "Intentar de nuevo" : "Try again"}</button> {/* // REFUND-RETRY-1018 */}
+                <button type="button" data-testid="refund-try-again" onClick={() => toCarrier(state.phone)} className={btn + " text-primary-foreground"} style={{ backgroundColor: brandFillA.bg, color: brandFillA.fg }}>{es ? "Intentar de nuevo" : "Try again"}</button> {/* // REFUND-RETRY-1018 */}
                 <button type="button" data-testid="refund-change-number" onClick={() => toCarrier("")} className={btn + " border-2 border-border text-foreground bg-background"}>{es ? "Cambiar número" : "Change number"}</button> {/* // REFUND-RETRY-1018 */}
                 </>} {/* // REFUND-RETRY-1018 */}
                 <button type="button" data-testid="refund-carrier-help" onClick={() => { close(); window.setTimeout(() => window.dispatchEvent(new CustomEvent("cp-carrier-help")), 50); }} className="w-full text-sm underline text-muted-foreground pt-1">{es ? "¿No está seguro de su compañía?" : "Not sure of your carrier?"}</button>
@@ -3943,7 +3963,7 @@ const Checkout = () => {
                   : `Something went wrong while we processed your ${word}. If you were charged, the charge is normally refunded automatically, and depending on your bank it can take a few business days to show. Please check the number and plan, and wait a few minutes before trying again.`}
               </p>
               <div className="space-y-2">
-                <button type="button" data-testid="unconfirmed-try-again" onClick={() => { close(); navigate(carrierPageTarget(lang, state.carrierSlug, state.phone, undefined, location.search, location.hash)); }} className={btn + " text-primary-foreground"} style={{ backgroundColor: brandColor }}>{es ? "Intentar de nuevo" : "Try again"}</button>
+                <button type="button" data-testid="unconfirmed-try-again" onClick={() => { close(); navigate(carrierPageTarget(lang, state.carrierSlug, state.phone, undefined, location.search, location.hash)); }} className={btn + " text-primary-foreground"} style={{ backgroundColor: brandFillA.bg, color: brandFillA.fg }}>{es ? "Intentar de nuevo" : "Try again"}</button>
                 <button type="button" data-testid="unconfirmed-help" onClick={openHelp} className="w-full text-sm underline text-muted-foreground pt-1">{es ? "Ayuda" : "Help"}</button>
               </div>
             </div>
