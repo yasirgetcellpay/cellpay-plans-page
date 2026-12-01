@@ -234,6 +234,7 @@ const Verizon = () => {
         </div>
       </nav>
 
+      <main id="main">{/* A11Y-WCAG-1201 A2 */}
       <section className="text-primary-foreground" style={{ backgroundColor: BRAND }}>
         <div className="max-w-7xl mx-auto px-5 py-3 sm:px-6 lg:px-8 text-center">
           <h1 className="text-xl md:text-2xl font-extrabold">{hero?.h1}</h1>
@@ -325,6 +326,7 @@ const Verizon = () => {
         </a>
       </p>
 
+      </main>{/* A11Y-WCAG-1201 A2 */}
       <PaymentBar lang={lang} />
       <CarrierFooter brandColor={BRAND} carrierName="Verizon" lang={lang} />
     </div>

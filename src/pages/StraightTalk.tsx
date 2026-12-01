@@ -175,6 +175,7 @@ const StraightTalk = () => {
           </div>
         </div>
       </nav>
+      <main id="main">{/* A11Y-WCAG-1201 A2 */}
       <section className="text-foreground" style={{ backgroundColor: brandColor }}>
         <div className="max-w-7xl mx-auto px-5 py-3 sm:px-6 lg:px-8 text-center">
           <h1 className="text-xl md:text-2xl font-extrabold">{typeof window !== "undefined" && window.location.pathname.startsWith("/es") ? "Pague su Factura de Straight Talk en Línea" : ST_ORG_H1}</h1>{/* BILLPAY-STRAIGHTTALK-H1-1025 // ST-ORGANIC-1119 */}
@@ -230,6 +231,7 @@ const StraightTalk = () => {
           {/* // ST-ORGANIC-1119 */}{ST_ORG_FAQS.map(({ q, a }) => <div key={q} className="mb-4"><h3 className="font-bold">{q}</h3><p className="text-sm text-muted-foreground mt-1">{a}</p></div>)}
         </section> // ST-ORGANIC-1119
       )}{/* // ST-ORGANIC-1119 */}
+      </main>{/* A11Y-WCAG-1201 A2 */}
       <PaymentBar />
       <CarrierFooter brandColor={brandColor} carrierName="Straight Talk" />
     </div>

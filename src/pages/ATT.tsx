@@ -177,6 +177,7 @@ const ATT = () => {
         </div>
       </nav>
 
+      <main id="main">{/* A11Y-WCAG-1201 A2 */}
       <section className="text-primary-foreground" style={{ backgroundColor: BRAND }}>
         <div className="max-w-7xl mx-auto px-5 py-3 sm:px-6 lg:px-8 text-center">
           <h1 className="text-xl md:text-2xl font-extrabold">AT&amp;T Prepaid Bill Pay</h1>
@@ -233,6 +234,7 @@ const ATT = () => {
         </div>
       </div>
 
+      </main>{/* A11Y-WCAG-1201 A2 */}
       <PaymentBar />
       <CarrierFooter brandColor={BRAND} carrierName="AT&T" />
     </div>

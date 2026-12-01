@@ -905,6 +905,7 @@ const DynamicCarrier = ({
       </nav>
 
 
+      <main id="main">{/* A11Y-WCAG-1201 A2 */}
       <section style={{ backgroundColor: bc }} className="text-primary-foreground">
         <div className="max-w-7xl mx-auto px-5 py-4 sm:py-5 sm:px-6 lg:px-8 text-center">
           <h1 className="text-xl md:text-2xl font-extrabold">
@@ -1240,6 +1241,7 @@ const DynamicCarrier = ({
         </>
       )}
 
+      </main>{/* A11Y-WCAG-1201 A2 */}
       <PaymentBar lang={lang} />
       <CarrierFooter brandColor={bc} carrierName={trademarkCarrierName(carrierName)} lang={lang} />
     </div>

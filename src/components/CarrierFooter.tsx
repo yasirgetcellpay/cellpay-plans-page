@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthDialog } from "@/components/AuthDialog";
 import { useAuth } from "@/contexts/AuthContext";
@@ -20,6 +20,9 @@ export const CarrierFooter = ({ brandColor, carrierName, textOnBrand = "text-pri
   // PRIVACY-1007: on Spanish pages the footer links the Spanish privacy policy.
   const urlLang = useLang();
   const privacyPath = lang === "es" || urlLang === "es" ? "/es/privacy-policy" : "/privacy-policy";
+  // A11Y-WCAG-1201 A6: footer items that navigate are real links (same look; plain click still uses the router).
+  const nav = (p: string) => ({ href: p, onClick: (e: MouseEvent<HTMLAnchorElement>) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; e.preventDefault(); navigate(p); } });
+  const isEsFooter = lang === "es" || urlLang === "es"; // A11Y-WCAG-1201 B4
 
   return (
     <>
@@ -27,21 +30,21 @@ export const CarrierFooter = ({ brandColor, carrierName, textOnBrand = "text-pri
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-10 mb-10">
             <div>
-              <h5 className="font-bold mb-5 uppercase tracking-widest text-sm" style={{ color: brandColor }}>{tr.company}</h5>
+              <h2 className="font-bold mb-5 uppercase tracking-widest text-sm" style={{ color: brandColor }}>{tr.company}</h2>{/* A11Y-WCAG-1201 A3 */}
               <ul className="space-y-3 text-sm">
-                <li><button onClick={() => navigate("/about-us")} className="hover:text-primary-foreground">{tr.aboutUs}</button></li>
-                <li><button onClick={() => navigate("/contact-us")} className="hover:text-primary-foreground">{tr.contactUs}</button></li>
-                <li><button onClick={() => navigate("/faq")} className="hover:text-primary-foreground">{tr.faq}</button></li>
-                <li><button onClick={() => navigate("/how-to-use")} className="hover:text-primary-foreground">{tr.howToUse}</button></li>
+                <li><a {...nav("/about-us")} className="inline-block hover:text-primary-foreground">{tr.aboutUs}</a></li>
+                <li><a {...nav("/contact-us")} className="inline-block hover:text-primary-foreground">{tr.contactUs}</a></li>
+                <li><a {...nav("/faq")} className="inline-block hover:text-primary-foreground">{tr.faq}</a></li>
+                <li><a {...nav("/how-to-use")} className="inline-block hover:text-primary-foreground">{tr.howToUse}</a></li>
               </ul>
             </div>
             <div>
-              <h5 className="font-bold mb-5 uppercase tracking-widest text-sm" style={{ color: brandColor }}>{tr.myAccount}</h5>
+              <h2 className="font-bold mb-5 uppercase tracking-widest text-sm" style={{ color: brandColor }}>{tr.myAccount}</h2>{/* A11Y-WCAG-1201 A3 */}
               <ul className="space-y-3 text-sm">
                 {isLoggedIn ? (
                   <>
-                    <li><button onClick={() => navigate("/profile")} className="hover:text-primary-foreground">{tr.myProfile}</button></li>
-                    <li><button onClick={() => navigate("/orders")} className="hover:text-primary-foreground">{tr.myOrders}</button></li>
+                    <li><a {...nav("/profile")} className="inline-block hover:text-primary-foreground">{tr.myProfile}</a></li>
+                    <li><a {...nav("/orders")} className="inline-block hover:text-primary-foreground">{tr.myOrders}</a></li>
                   </>
                 ) : (
                   <>
@@ -52,11 +55,12 @@ export const CarrierFooter = ({ brandColor, carrierName, textOnBrand = "text-pri
               </ul>
             </div>
             <div>
-              <h5 className="font-bold mb-5 uppercase tracking-widest text-sm" style={{ color: brandColor }}>{tr.legal}</h5>
+              <h2 className="font-bold mb-5 uppercase tracking-widest text-sm" style={{ color: brandColor }}>{tr.legal}</h2>{/* A11Y-WCAG-1201 A3 */}
               <ul className="space-y-3 text-sm">
-                <li><button onClick={() => navigate(privacyPath)} className="hover:text-primary-foreground">{tr.privacyPolicy}</button></li>
-                <li><button onClick={() => navigate("/terms-and-conditions")} className="hover:text-primary-foreground">{tr.termsAndConditions}</button></li>
-                <li><button onClick={() => navigate("/returns-policy")} className="hover:text-primary-foreground">{tr.returnsPolicy}</button></li>
+                <li><a {...nav(privacyPath)} className="inline-block hover:text-primary-foreground">{tr.privacyPolicy}</a></li>
+                <li><a {...nav(isEsFooter ? "/es/accesibilidad" : "/accessibility")} className="inline-block hover:text-primary-foreground">{isEsFooter ? "Accesibilidad" : "Accessibility"}</a></li>{/* A11Y-WCAG-1201 B4 */}
+                <li><a {...nav("/terms-and-conditions")} className="inline-block hover:text-primary-foreground">{tr.termsAndConditions}</a></li>
+                <li><a {...nav("/returns-policy")} className="inline-block hover:text-primary-foreground">{tr.returnsPolicy}</a></li>
               </ul>
             </div>
           </div>

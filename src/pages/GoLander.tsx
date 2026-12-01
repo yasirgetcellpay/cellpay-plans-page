@@ -285,6 +285,7 @@ const GoLander = ({
   const [loading, setLoading] = useState(true);
   const [verifying, setVerifying] = useState(false);
   const [inlineError, setInlineError] = useState<string | null>(null);
+  const [phoneErr, setPhoneErr] = useState<string | null>(null); // A11Y-WCAG-1201 A9: same words as the phone error toast/inline error
   const [amountTouched, setAmountTouched] = useState(false);
   // Optional Auto Pay interest on the lander — never pre-checked, never required to pay.
   // Real Auto Pay opt-in stays unchecked-by-default on Checkout.
@@ -335,6 +336,7 @@ const GoLander = ({
   const handlePhoneChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setPhone(formatPhone(e.target.value));
     setInlineError(null);
+    setPhoneErr(null); // A11Y-WCAG-1201 A9
   }, []);
 
   const handleAmountChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -521,6 +523,7 @@ const GoLander = ({
   const handlePlanPayNow = async (plan: { price: string; highlight: string }) => {
     { const pa = Number(plan.price.replace("$", "")); if (!(await rpGate(isVerizonRange(pa) ? rangePlanId : plans.find((p) => p.amount === pa)?.plan_id, pa))) return; } // LYCA-SKU-FIX-1024
     if (phoneDigits.length !== 10) {
+      setPhoneErr(tr.phoneRequired); // A11Y-WCAG-1201 A9
       toast({ title: tr.phoneRequired, description: tr.phoneRequired, variant: "destructive" });
       return;
     }
@@ -528,6 +531,7 @@ const GoLander = ({
     const verify = await verifyPhone(carrierSlug, phoneDigits);
     setVerifying(false);
     if (!verify.success) {
+      setPhoneErr(verify.message || tr.invalidPhone); // A11Y-WCAG-1201 A9
       toast({
         title: tr.invalidPhone,
         description: verify.message || tr.invalidPhone,
@@ -552,6 +556,7 @@ const GoLander = ({
     if (phoneDigits.length !== 10) {
       const msg = tr.phoneRequired;
       setInlineError(msg);
+      setPhoneErr(msg); // A11Y-WCAG-1201 A9
       toast({ title: msg, description: msg, variant: "destructive" });
       return;
     }
@@ -568,6 +573,7 @@ const GoLander = ({
     if (!verify.success) {
       const msg = verify.message || tr.invalidPhone;
       setInlineError(msg);
+      setPhoneErr(msg); // A11Y-WCAG-1201 A9
       toast({ title: tr.invalidPhone, description: msg, variant: "destructive" });
       return;
     }
@@ -696,6 +702,8 @@ const GoLander = ({
         </div>
       </header>
 
+      <main id="main" className="flex flex-col flex-1">{/* A11Y-WCAG-1201 A2: flex column keeps the old flex-item layout */}
+      {phoneErr && <span id="go-phone-error" className="sr-only">{phoneErr}</span>}{/* A11Y-WCAG-1201 A9 */}
       <section style={{ backgroundColor: bc }} className="text-primary-foreground">
         <div className="max-w-7xl mx-auto px-5 py-3 sm:py-4 text-center">
           <h1 className="text-lg sm:text-xl md:text-2xl font-extrabold leading-snug">{lpx?.h1 ?? h1}</h1>
@@ -732,7 +740,7 @@ const GoLander = ({
                 </label>{/* // METRO-FIRSTSCREEN-1023b */}
                 <div className="relative">{/* // METRO-FIRSTSCREEN-1023b */}
                   <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />{/* // METRO-FIRSTSCREEN-1023b */}
-                  <input id="go-phone-input" name="phone" type="tel" value={phone} onChange={handlePhoneChange} placeholder={tr.phonePlaceholder} aria-label={firstScreenPhoneLabel ?? (isEs ? "Ingrese su número de teléfono de Metro PCS" : "Enter Your Metro PCS Phone Number")} className="w-full h-10 sm:h-12 pl-10 sm:pl-11 pr-4 rounded-lg border border-input bg-background text-sm sm:text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent text-center" />{/* // METRO-FIRSTSCREEN-1023b // FIRSTSCREEN-PAY-EXTEND-1026 */}
+                  <input id="go-phone-input" name="phone" type="tel" value={phone} onChange={handlePhoneChange} placeholder={tr.phonePlaceholder} aria-label={firstScreenPhoneLabel ?? (isEs ? "Ingrese su número de teléfono de Metro PCS" : "Enter Your Metro PCS Phone Number")} aria-invalid={phoneErr ? true : undefined} aria-describedby={phoneErr ? "go-phone-error" : undefined} className="w-full h-10 sm:h-12 pl-10 sm:pl-11 pr-4 rounded-lg border border-input bg-background text-sm sm:text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent text-center" />{/* // METRO-FIRSTSCREEN-1023b // FIRSTSCREEN-PAY-EXTEND-1026 */}
                 </div>{/* // METRO-FIRSTSCREEN-1023b */}
               </div> // METRO-FIRSTSCREEN-1023b
             )}
@@ -850,6 +858,8 @@ const GoLander = ({
                   onChange={handlePhoneChange}
                   placeholder={tr.phonePlaceholder}
                   aria-label={tr.enterPhoneLabel(shownName)}
+                  aria-invalid={phoneErr ? true : undefined} // A11Y-WCAG-1201 A9
+                  aria-describedby={phoneErr ? "go-phone-error" : undefined} // A11Y-WCAG-1201 A9
                   className="w-full h-10 sm:h-12 pl-10 sm:pl-11 pr-4 rounded-lg border border-input bg-background text-sm sm:text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent text-center"
                   style={{ "--tw-ring-color": bc } as React.CSSProperties}
                 />
@@ -922,8 +932,8 @@ const GoLander = ({
               )}
 
             <label className="flex items-start gap-2 mt-3 mb-3 text-left cursor-pointer" data-sms-optin="1020">{/* // SMS-34332-PHONE-1106 */}
-              <input type="checkbox" data-testid="sms-optin" checked={smsOptIn} onChange={(e) => { setSmsOptIn(e.target.checked); smsOptInRef.current = e.target.checked; }} className="mt-0.5 h-4 w-4 shrink-0" />{/* // SMS-34332-PHONE-1106 */}
-              <span className="text-xs text-muted-foreground leading-snug">{/* // GO-SMS-LCP-1106-REVERT */}
+              <input type="checkbox" data-testid="sms-optin" aria-describedby="go-sms-consent-text" checked={smsOptIn} onChange={(e) => { setSmsOptIn(e.target.checked); smsOptInRef.current = e.target.checked; }} className="mt-0.5 h-4 w-4 shrink-0" />{/* // SMS-34332-PHONE-1106 */}
+              <span id="go-sms-consent-text" className="text-xs text-muted-foreground leading-snug">{/* // GO-SMS-LCP-1106-REVERT */}{/* A11Y-WCAG-1201 A8: id only; text unchanged */}
                 {lang === "es" ? <>Sí, envíenme recordatorios de pago y mensajes de Text-to-Pay de CellPay a este número. La frecuencia de mensajes varía. Pueden aplicar tarifas de mensajes y datos. Responda HELP para ayuda, STOP para cancelar. El consentimiento no es una condición de compra. Vea nuestros <a href="/sms-terms" target="_blank" rel="noopener" className="underline" onClick={(e) => e.stopPropagation()}>Términos de SMS</a> y <a href="/es/privacy-policy" target="_blank" rel="noopener" className="underline" onClick={(e) => e.stopPropagation()}>Política de Privacidad</a>.</> : <>Yes, text me payment reminders and Text-to-Pay messages from CellPay at this number. Msg frequency varies. Msg &amp; data rates may apply. Reply HELP for help, STOP to cancel. Consent is not a condition of purchase. See our <a href="/sms-terms" target="_blank" rel="noopener" className="underline" onClick={(e) => e.stopPropagation()}>SMS Terms</a> and <a href="/privacy-policy" target="_blank" rel="noopener" className="underline" onClick={(e) => e.stopPropagation()}>Privacy Policy</a>.</>}{/* // SMS-34332-PHONE-1106 */}
               </span>{/* // SMS-34332-PHONE-1106 */}
             </label>{/* // SMS-34332-PHONE-1106 */}
@@ -1089,6 +1099,7 @@ const GoLander = ({
       {/* GO-COPY-1008: "We Accept" shows every live checkout method (cards + PayPal + wallets). */}
       <PaymentBar lang={lang} wallets />
 
+      </main>{/* A11Y-WCAG-1201 A2 */}
       {/* Legal links only — no company / account / other-carrier nav */}
       <footer className="bg-cellpay-dark text-gray-100 py-8 mt-auto">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -1096,6 +1107,11 @@ const GoLander = ({
             <li>
               <a href={isEs ? "/es/privacy-policy" : "/privacy-policy"} className="hover:text-primary-foreground underline-offset-2 hover:underline">
                 {privacyLabel}
+              </a>
+            </li>
+            <li>{/* A11Y-WCAG-1201 B4 */}
+              <a href={isEs ? "/es/accesibilidad" : "/accessibility"} className="hover:text-primary-foreground underline-offset-2 hover:underline">
+                {isEs ? "Accesibilidad" : "Accessibility"}
               </a>
             </li>
             <li>

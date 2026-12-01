@@ -10,6 +10,7 @@ import { LegalBar } from "@/components/LegalBar";
 import { PaymentBar } from "@/components/PaymentBar";
 import { AccountDropdown } from "@/components/AccountDropdown";
 import { PaymentMethodPicker } from "@/components/PaymentMethodPicker"; // METHODS-VISIBILITY-1011
+import { useA11yFrameTitles } from "@/hooks/useA11yFrameTitles"; // A11Y-WCAG-1201 A5
 import { useState, useEffect, useRef, useCallback, useMemo, lazy, Suspense } from "react"; // CARRIER-ASSIST-1011
 import { flushSync } from "react-dom"; // DECLINE-ONETAP-1017
 import { sendTracked } from "@/lib/trackQueue"; // DB-OUTAGE-TRACK-1017
@@ -370,6 +371,7 @@ const Checkout = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { toast } = useToast();
+  useA11yFrameTitles(); // A11Y-WCAG-1201 A5
   // CK-0: no router state (direct load, new tab, shared link) -> this tab's saved hand-off (30 min), else resolved below. Never blank.
   const routerState = location.state as (LocationState & { resumed?: boolean }) | null;
   const [savedState] = useState<LocationState | null>(() =>
@@ -2872,6 +2874,7 @@ const Checkout = () => {
         </div>
       </nav>
 
+      <main id="main">{/* A11Y-WCAG-1201 A2 */}
       {/* Hero */}
       <section className="text-primary-foreground py-3 text-center" style={{ backgroundColor: brandColor }}>
         <h1 className="text-xl font-extrabold">{tr.rechargeTitle(state.carrierName)}</h1>
@@ -2917,7 +2920,7 @@ const Checkout = () => {
 
           <div className="bg-card rounded-xl border border-border p-5">
             <h2 className="font-bold text-foreground mb-3 text-sm">{tr.contactInformation}</h2>
-            <input type="email" placeholder={tr.emailPlaceholder} aria-label={tr.emailPlaceholder} value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => setEmail(cleanEmail(email))} /* DECLINE-RECOVERY-1014 */
+            <input type="email" autoComplete="email" placeholder={tr.emailPlaceholder} aria-label={tr.emailPlaceholder} value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => setEmail(cleanEmail(email))} /* DECLINE-RECOVERY-1014 */
               className="w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
               style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
             {email.length > 3 && !isValidEmail(cleanEmail(email)) && ( /* DECLINE-RECOVERY-1014 */
@@ -2959,15 +2962,15 @@ const Checkout = () => {
                 <CreditCard className="h-4 w-4" /> {tr.cardDetails}
               </h2>
               <div className="grid grid-cols-2 gap-3">
-                <input type="text" required placeholder={`${tr.firstName} *`} aria-label={tr.firstName} value={firstName} onChange={(e) => setFirstName(e.target.value)}
+                <input type="text" required autoComplete="given-name" placeholder={`${tr.firstName} *`} aria-label={tr.firstName} value={firstName} onChange={(e) => setFirstName(e.target.value)}
                   className="h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                   style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
-                <input type="text" required placeholder={`${tr.lastName} *`} aria-label={tr.lastName} value={lastName} onChange={(e) => setLastName(e.target.value)}
+                <input type="text" required autoComplete="family-name" placeholder={`${tr.lastName} *`} aria-label={tr.lastName} value={lastName} onChange={(e) => setLastName(e.target.value)}
                   className="h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                   style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
               </div>
               {nameDigitsBad && <p className="text-xs text-destructive" role="alert">{nameDigitsMsg}</p>}{/* NAME-DIGITS-1014 */}
-              <select aria-label={tr.country} value={country} onChange={(e) => { setCountry(e.target.value); setRegionId(""); setRegionOther(false); }}
+              <select aria-label={tr.country} autoComplete="country" value={country} onChange={(e) => { setCountry(e.target.value); setRegionId(""); setRegionOther(false); }}
                 className="w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                 style={{ "--tw-ring-color": brandColor } as React.CSSProperties}>
                 {SUPPORTED_COUNTRIES.map((c) => (
@@ -2975,16 +2978,17 @@ const Checkout = () => {
                 ))}
                 <option value="OTHER">{lang === "es" ? "Otro" : "Other"}</option>
               </select>
-              <input type="text" required placeholder={`${tr.streetAddress} *`} aria-label={tr.streetAddress} value={address} onChange={(e) => setAddress(e.target.value)}
+              <input type="text" required autoComplete="address-line1" placeholder={`${tr.streetAddress} *`} aria-label={tr.streetAddress} value={address} onChange={(e) => setAddress(e.target.value)}
                 className="w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                 style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
               <div className="grid grid-cols-3 gap-3">
-                <input type="text" required placeholder={`${tr.city} *`} aria-label={tr.city} value={city} onChange={(e) => setCity(e.target.value)}
+                <input type="text" required autoComplete="address-level2" placeholder={`${tr.city} *`} aria-label={tr.city} value={city} onChange={(e) => setCity(e.target.value)}
                   className="h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                   style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
                 {hasSubdivisions && !regionOther ? (
                   <select
                     aria-label={tr.stateProvince}
+                    autoComplete="address-level1"
                     value={regionId}
                     onChange={(e) => {
                       const v = e.target.value;
@@ -3010,6 +3014,7 @@ const Checkout = () => {
                       type="text"
                       placeholder={tr.stateProvince}
                       aria-label={tr.stateProvince}
+                      autoComplete="address-level1"
                       value={regionId}
                       onChange={(e) => setRegionId(e.target.value.toUpperCase().slice(0, 10))}
                       maxLength={10}
@@ -3027,18 +3032,18 @@ const Checkout = () => {
                     )}
                   </div>
                 )}
-                <input type="text" placeholder={tr.zip} aria-label={tr.zip} value={cardZip} onChange={(e) => setCardZip(e.target.value.replace(/\D/g, "").slice(0, 5))} maxLength={5}
+                <input type="text" inputMode="numeric" autoComplete="postal-code" placeholder={tr.zip} aria-label={tr.zip} value={cardZip} onChange={(e) => setCardZip(e.target.value.replace(/\D/g, "").slice(0, 5))} maxLength={5}
                   className="h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                   style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
               </div>
-              <input type="text" placeholder={tr.cardNumber} aria-label={tr.cardNumber} value={cardNumber} onChange={(e) => setCardNumber(formatCardNumber(e.target.value))} maxLength={19}
+              <input type="text" inputMode="numeric" autoComplete="cc-number" placeholder={tr.cardNumber} aria-label={tr.cardNumber} value={cardNumber} onChange={(e) => setCardNumber(formatCardNumber(e.target.value))} maxLength={19}
                 className="w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                 style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
               <div className="grid grid-cols-2 gap-3">
-                <input type="text" placeholder={tr.expiry} aria-label={tr.expiry} value={cardExpiry} onChange={(e) => setCardExpiry(formatExpiry(e.target.value))} maxLength={5}
+                <input type="text" inputMode="numeric" autoComplete="cc-exp" placeholder={tr.expiry} aria-label={tr.expiry} value={cardExpiry} onChange={(e) => setCardExpiry(formatExpiry(e.target.value))} maxLength={5}
                   className="h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                   style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
-                <input type="text" placeholder={tr.cvv} aria-label={tr.cvv} value={cardCvv} onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, "").slice(0, 4))} maxLength={4}
+                <input type="text" inputMode="numeric" autoComplete="cc-csc" placeholder={tr.cvv} aria-label={tr.cvv} value={cardCvv} onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, "").slice(0, 4))} maxLength={4}
                   className="h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                   style={{ "--tw-ring-color": brandColor } as React.CSSProperties} />
               </div>
@@ -3192,9 +3197,9 @@ const Checkout = () => {
           {/* Terms + Place Order */}
           <div className="bg-card rounded-xl border border-border p-5 space-y-4">
             <label className={paymentMethod === "paypal" ? "hidden" : "flex items-start gap-3 cursor-pointer"}>{/* PAYPAL-UX-1009: PayPal shows this checkbox inside its own panel */}
-              <input type="checkbox" checked={agreedTerms} onChange={(e) => setAgreedTerms(e.target.checked)}
+              <input type="checkbox" checked={agreedTerms} onChange={(e) => setAgreedTerms(e.target.checked)} aria-describedby="co-terms-text"
                 className="mt-0.5 h-5 w-5 shrink-0 rounded border-input" style={{ accentColor: brandColor }} />
-              <span className="text-sm text-foreground leading-relaxed">
+              <span id="co-terms-text" className="text-sm text-foreground leading-relaxed">{/* A11Y-WCAG-1201 A8 */}
                 {tr.agreeTerms}{" "}
                 <a href="/terms-and-conditions" target="_blank" rel="noopener" className="underline font-semibold" style={{ color: brandColor }}>
                   {tr.termsAndConditions}
@@ -3207,9 +3212,9 @@ const Checkout = () => {
             {paymentMethod === "card" && (
               <>
                 <label className="flex items-start gap-3 cursor-pointer">
-                  <input type="checkbox" checked={saveCard} onChange={(e) => setSaveCard(e.target.checked)}
+                  <input type="checkbox" checked={saveCard} onChange={(e) => setSaveCard(e.target.checked)} aria-describedby="co-savecard-text"
                     className="mt-0.5 h-5 w-5 shrink-0 rounded border-input" style={{ accentColor: brandColor }} />
-                  <span className="text-sm text-foreground leading-relaxed">
+                  <span id="co-savecard-text" className="text-sm text-foreground leading-relaxed">{/* A11Y-WCAG-1201 A8 */}
                     <span className="font-semibold text-foreground">{tr.saveCard}</span>{" "}
                     <button
                       type="button"
@@ -3226,9 +3231,9 @@ const Checkout = () => {
 
                 {/* AUTOPAY-VISIBLE-1013: the Auto Pay box shows for every payment method; ticking it on a non-Auto Pay method switches to one that supports it */}
                 <label className="flex items-start gap-3 cursor-pointer">
-                  <input type="checkbox" checked={autoPay} onChange={(e) => { if (e.target.checked && !autoPayMethodOk) { apSwitchToCapable(); setAutoPay(true); } else { setAutoPay(e.target.checked); } }} // AUTOPAY-VISIBLE-1013
+                  <input type="checkbox" checked={autoPay} aria-describedby="co-autopay-offer" onChange={(e) => { if (e.target.checked && !autoPayMethodOk) { apSwitchToCapable(); setAutoPay(true); } else { setAutoPay(e.target.checked); } }} // AUTOPAY-VISIBLE-1013
                     className="mt-0.5 h-5 w-5 shrink-0 rounded border-input" style={{ accentColor: brandColor }} />
-                  <span data-testid="autopay-offer" className="flex-1 text-sm leading-snug rounded-lg border-2 px-3 py-3 -mt-1 shadow-sm" style={{ borderColor: brandColor, backgroundColor: `color-mix(in srgb, ${brandColor} 7%, transparent)` }}>{/* AUTOPAY-PUSH-1012: more visible, still unticked by default */}
+                  <span id="co-autopay-offer" data-testid="autopay-offer" className="flex-1 text-sm leading-snug rounded-lg border-2 px-3 py-3 -mt-1 shadow-sm" style={{ borderColor: brandColor, backgroundColor: `color-mix(in srgb, ${brandColor} 7%, transparent)` }}>{/* AUTOPAY-PUSH-1012: more visible, still unticked by default */}
                     <span data-testid="autopay-offer-badge" className="inline-block mb-1 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white" style={{ backgroundColor: brandColor }}>{apCopy.offerBadge}</span>
                     <span className="block text-base font-extrabold text-foreground">{apCopy.offerTitle}</span>
                     <span className="block text-muted-foreground mt-0.5">{apCopy.offerBenefit}</span>
@@ -3245,7 +3250,7 @@ const Checkout = () => {
 
                 {autoPay && (
                   <div className="rounded-lg bg-muted/40 p-4 space-y-3">
-                    <div data-testid="autopay-disclosure" className="space-y-2">
+                    <div id="co-autopay-disclosure" data-testid="autopay-disclosure" className="space-y-2">
                       <p className="text-sm text-foreground leading-relaxed">
                         {!AP_CYCLE_CONFIRMED ? apCopy.chargeInterim : (() => {
                           const startDate = new Date(Date.now() + 30 * 86400000).toLocaleDateString(apCopy.dateLocale, { month: "long", day: "numeric", year: "numeric" });
@@ -3266,7 +3271,7 @@ const Checkout = () => {
 
 
                     <label className="flex items-start gap-3 cursor-pointer">
-                      <input type="checkbox" checked={autoPayTerms} onChange={(e) => setAutoPayTerms(e.target.checked)}
+                      <input type="checkbox" checked={autoPayTerms} onChange={(e) => setAutoPayTerms(e.target.checked)} aria-describedby="co-autopay-disclosure"
                         className="mt-0.5 h-5 w-5 shrink-0 rounded border-input" style={{ accentColor: brandColor }} />
                       <span data-testid="autopay-consent" className="text-sm font-bold text-foreground">{AP_CYCLE_CONFIRMED ? apCopy.consentConfirmed : apCopy.consent}</span>
                     </label>
@@ -3888,6 +3893,7 @@ const Checkout = () => {
         </div>
       )}
       <PaymentBar lang={lang} />
+      </main>{/* A11Y-WCAG-1201 A2 */}
       <Footer />
       <LegalBar />
     </div>

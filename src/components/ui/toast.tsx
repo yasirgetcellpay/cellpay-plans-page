@@ -71,9 +71,10 @@ const ToastClose = React.forwardRef<
       className,
     )}
     toast-close=""
+    aria-label={typeof document !== "undefined" && document.documentElement.lang === "es" ? "Cerrar" : "Close"} // A11Y-WCAG-1201 A1
     {...props}
   >
-    <X className="h-4 w-4" />
+    <X className="h-4 w-4" aria-hidden="true" />
   </ToastPrimitives.Close>
 ));
 ToastClose.displayName = ToastPrimitives.Close.displayName;

@@ -153,6 +153,7 @@ const HowToPayReady = lazy(
 const HowToPay = () => (howToPayModule ? <HowToPayReady /> : <HowToPayLazy />);
 const PrivacyPolicy = lazyPage(() => import("./pages/PrivacyPolicy.tsx"));
 const SmsTerms = lazyPage(() => import("./pages/SmsTerms.tsx")); // SMS-34332-1020
+const Accessibility = lazyPage(() => import("./pages/Accessibility.tsx")); // A11Y-WCAG-1201 B4
 const TermsAndConditions = lazyPage(() => import("./pages/TermsAndConditions.tsx"));
 const ReturnsPolicy = lazyPage(() => import("./pages/ReturnsPolicy.tsx"));
 const DMCA = lazyPage(() => import("./pages/DMCA.tsx"));
@@ -374,9 +375,12 @@ const CatchAll = () => {
 const TrackQueueStarter = () => { useEffect(() => { startTrackQueue(); }, []); return null; }; // DB-OUTAGE-TRACK-1017
 // ES-LANG-1023: on /es/go/* only, mark the document Spanish at runtime. Other routes are not touched.
 const EsGoLang = () => { const { pathname } = useLocation(); useEffect(() => { try { if (/^\/es(\/|$|\.html)/.test(pathname)) document.documentElement.lang = "es"; } catch { /* ignore */ } }, [pathname]); return null; }; // ES-LANG-1023 // ES-LANG-1023b: all /es routes
+// A11Y-WCAG-1201 A2: skip link = first Tab stop, visible on focus; moves focus to the page's <main> without changing the URL.
+const SkipLink = () => { const { pathname } = useLocation(); const es = /^\/es(\/|$|\.html)/.test(pathname); return (<a href="#main" onClick={(e) => { const m = (document.getElementById("main") || document.querySelector("main")) as HTMLElement | null; if (!m) return; e.preventDefault(); if (!m.hasAttribute("tabindex")) { m.setAttribute("tabindex", "-1"); m.style.outline = "none"; } m.focus({ preventScroll: true }); m.scrollIntoView(); }} className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[200] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-black focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-black">{es ? "Saltar al contenido principal" : "Skip to main content"}</a>); }; // A11Y-WCAG-1201 A2
 const App = () => (
   <AuthProvider>
     <BrowserRouter>
+      <SkipLink />{/* A11Y-WCAG-1201 A2 */}
       <EsGoLang />{/* // ES-LANG-1023 */}
       <TrackingCapture />
       <TrackQueueStarter />
@@ -1736,6 +1740,8 @@ const App = () => (
         <Route path="/es/cambiaste-a-boost" element={<Switcher />} />
         <Route path="/switched-to-metro" element={<Switcher />} />
         <Route path="/es/cambiaste-a-metro" element={<Switcher />} />
+        <Route path="/accessibility" element={<Accessibility />} />{/* A11Y-WCAG-1201 B4 */}
+        <Route path="/es/accesibilidad" element={<Accessibility />} />{/* A11Y-WCAG-1201 B4 */}
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="/sms-terms" element={<SmsTerms />} />{/* // SMS-34332-1020 */}
         <Route path="/sms-terms.html" element={<AliasRedirect to="/sms-terms" />} />{/* // SMS-34332-1020 */}

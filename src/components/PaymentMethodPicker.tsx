@@ -28,7 +28,7 @@ export function PaymentMethodPicker({ methods, selected, onSelect, brandColor, l
       <button type="button" data-testid="method-primary" data-method={primary.key} onClick={() => onSelect(primary.key)} onPointerDown={(e) => { if (e.pointerType === "mouse" && e.button === 0 && selected !== primary.key) onSelect(primary.key); }} aria-pressed={selected === primary.key}
         className={cls(primary.key, "w-full min-h-[60px] px-3 pr-7 gap-3 text-sm flex-row")} style={on(primary.key)}>
         {selected === primary.key && <CheckCircle2 className="absolute top-1.5 right-1.5 h-3.5 w-3.5" style={{ color: brandColor }} aria-hidden="true" />}
-        <span className="h-7 flex items-center justify-center"><primary.Brand className={`h-6 w-auto ${primary.key === "card" ? "max-w-[184px]" : "max-w-[72px]"} object-contain`} /></span>
+        <span className="h-7 flex items-center justify-center" aria-hidden="true"><primary.Brand className={`h-6 w-auto ${primary.key === "card" ? "max-w-[184px]" : "max-w-[72px]"} object-contain`} /></span>
         <span>{primary.label}</span>
       </button>
       {rest.length > 0 && (
@@ -41,7 +41,7 @@ export function PaymentMethodPicker({ methods, selected, onSelect, brandColor, l
               <button key={m.key} type="button" data-testid={`method-chip-${m.key}`} data-method={m.key} onClick={() => onSelect(m.key)} onPointerDown={(e) => { if (e.pointerType === "mouse" && e.button === 0 && selected !== m.key) onSelect(m.key); }} aria-pressed={selected === m.key}
                 className={cls(m.key, "min-h-[56px] py-2 px-1 text-xs flex-col gap-1")} style={on(m.key)}>
                 {selected === m.key && <CheckCircle2 className="absolute top-1 right-1 h-3.5 w-3.5" style={{ color: brandColor }} aria-hidden="true" />}
-                <span className="h-5 w-full flex items-center justify-center"><m.Brand className="h-5 w-auto max-w-[64px] object-contain" /></span>
+                <span className="h-5 w-full flex items-center justify-center" aria-hidden="true"><m.Brand className="h-5 w-auto max-w-[64px] object-contain" /></span>
                 <span className="text-[11px] leading-tight text-center">{m.label}</span>
                 {m.key === "plaid" && <span className="text-[10px] leading-none font-medium text-muted-foreground">{es ? "Vincule su banco" : "Link your bank"}</span>}
               </button>

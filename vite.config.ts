@@ -22,6 +22,7 @@ import { top4Hero, verizonTrustLine, usCellularNote } from "./src/content/carrie
 // PRIVACY-1007: privacy policy text (shared with src/pages/PrivacyPolicy.tsx) for the static raw HTML (EN + ES).
 import { PRIVACY_PAGES, privacyMainHtml, type PpPage } from "./src/content/privacyPolicy";
 import { SMS_TERMS, smsMainHtml } from "./src/content/smsTerms"; // SMS-34332-1020
+import { A11Y_PAGES, a11yMainHtml } from "./src/content/accessibilityStatement"; // A11Y-WCAG-1201 B4
 // TOP4-T3-1009: Spanish How to Use page head (same title/description HowToUse.tsx sets at runtime)
 import { HOW_TO_USE } from "./src/content/howToUse";
 // SPA-SHELLS-1011: static first screen (<main>) for /about-us, /faq, /how-to-use, /es/how-to-use, /terms-and-conditions.
@@ -236,6 +237,8 @@ const HTML_ROUTES = [
   "es/how-to-use/index.html",
   "privacy-policy/index.html",
   "sms-terms/index.html", // SMS-34332-1020
+  "accessibility/index.html", // A11Y-WCAG-1201 B4
+  "es/accesibilidad/index.html", // A11Y-WCAG-1201 B4
   // PRIVACY-1007: Spanish privacy policy (indexable; www canonical + en/es hreflang via pairFor)
   "es/privacy-policy/index.html",
   "terms-and-conditions/index.html",
@@ -1172,6 +1175,8 @@ const htmlAliasPlugin = (): Plugin => ({
           description: "How CellPay collects, uses, and protects customer information when you purchase a prepaid mobile refill: data we collect, how we share it, and your choices.",
         },
         "sms-terms/index.html": { title: SMS_TERMS.title, description: SMS_TERMS.description }, // SMS-34332-1020
+        "accessibility/index.html": { title: A11Y_PAGES.en.title, description: A11Y_PAGES.en.description }, // A11Y-WCAG-1201 B4
+        "es/accesibilidad/index.html": { title: A11Y_PAGES.es.title, description: A11Y_PAGES.es.description }, // A11Y-WCAG-1201 B4
         // PRIVACY-1007: same title/description PrivacyPolicy.tsx sets at runtime (src/content/privacyPolicy.ts)
         "es/privacy-policy/index.html": {
           title: PRIVACY_PAGES.es.title,
@@ -2233,6 +2238,8 @@ const htmlAliasPlugin = (): Plugin => ({
       if (route === "sms-terms/index.html") { // SMS-34332-1020
         try { out = out.replace(/<div id="root"><\/div>/i, () => infoFirstScreen(smsMainHtml())); } catch { /* keep plain shell */ } // SMS-34332-1020
       } // SMS-34332-1020
+      const a11yPg = route === "accessibility/index.html" ? A11Y_PAGES.en : route === "es/accesibilidad/index.html" ? A11Y_PAGES.es : null; // A11Y-WCAG-1201 B4
+      if (a11yPg) { try { out = out.replace(/<div id="root"><\/div>/i, () => infoFirstScreen(a11yMainHtml(a11yPg))); } catch { /* keep plain shell */ } } // A11Y-WCAG-1201 B4
       if (ppPage) {
         try {
           const body = privacyFirstScreen(ppPage);

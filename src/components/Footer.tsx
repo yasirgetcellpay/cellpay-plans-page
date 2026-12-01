@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthDialog } from "@/components/AuthDialog";
 import { useAuth } from "@/contexts/AuthContext";
@@ -17,6 +17,9 @@ export const Footer = ({ onLoginClick, onSignupClick }: FooterProps) => {
   const lang = useLang();
   const tr = t(lang);
   const go = (p: string) => navigate(langPath(p, lang));
+  // A11Y-WCAG-1201 A6: footer items that navigate are real links (same look; plain click still uses the router).
+  const nav = (p: string, abs = false) => ({ href: abs ? p : langPath(p, lang), onClick: (e: MouseEvent<HTMLAnchorElement>) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; e.preventDefault(); if (abs) navigate(p); else go(p); } });
+  const a11yPath = lang === "es" ? "/es/accesibilidad" : "/accessibility"; // A11Y-WCAG-1201 B4
 
   const handleLogin = () => {
     if (onLoginClick) { onLoginClick(); return; }
@@ -36,21 +39,21 @@ export const Footer = ({ onLoginClick, onSignupClick }: FooterProps) => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-12 mb-12">
             <div>
-              <h5 className="text-primary-foreground font-bold mb-6 uppercase tracking-widest text-sm">{tr.company}</h5>
+              <h2 className="text-primary-foreground font-bold mb-6 uppercase tracking-widest text-sm">{tr.company}</h2>{/* A11Y-WCAG-1201 A3 */}
               <ul className="space-y-4 text-sm">
-                <li><button onClick={() => go("/about-us")} className="hover:text-primary-foreground">{tr.aboutUs}</button></li>
-                <li><button onClick={() => go("/contact-us")} className="hover:text-primary-foreground">{tr.contactUs}</button></li>
-                <li><button onClick={() => go("/faq")} className="hover:text-primary-foreground">{tr.faq}</button></li>
-                <li><button onClick={() => go("/how-to-use")} className="hover:text-primary-foreground">{tr.howToUse}</button></li>
+                <li><a {...nav("/about-us")} className="inline-block hover:text-primary-foreground">{tr.aboutUs}</a></li>
+                <li><a {...nav("/contact-us")} className="inline-block hover:text-primary-foreground">{tr.contactUs}</a></li>
+                <li><a {...nav("/faq")} className="inline-block hover:text-primary-foreground">{tr.faq}</a></li>
+                <li><a {...nav("/how-to-use")} className="inline-block hover:text-primary-foreground">{tr.howToUse}</a></li>
               </ul>
             </div>
             <div>
-              <h5 className="text-primary-foreground font-bold mb-6 uppercase tracking-widest text-sm">{tr.myAccount}</h5>
+              <h2 className="text-primary-foreground font-bold mb-6 uppercase tracking-widest text-sm">{tr.myAccount}</h2>{/* A11Y-WCAG-1201 A3 */}
               <ul className="space-y-4 text-sm">
                 {isLoggedIn ? (
                   <>
-                    <li><button onClick={() => go("/profile")} className="hover:text-primary-foreground">{tr.myProfile}</button></li>
-                    <li><button onClick={() => go("/orders")} className="hover:text-primary-foreground">{tr.myOrders}</button></li>
+                    <li><a {...nav("/profile")} className="inline-block hover:text-primary-foreground">{tr.myProfile}</a></li>
+                    <li><a {...nav("/orders")} className="inline-block hover:text-primary-foreground">{tr.myOrders}</a></li>
                   </>
                 ) : (
                   <>
@@ -61,20 +64,21 @@ export const Footer = ({ onLoginClick, onSignupClick }: FooterProps) => {
               </ul>
             </div>
             <div>
-              <h5 className="text-primary-foreground font-bold mb-6 uppercase tracking-widest text-sm">{tr.legal}</h5>
+              <h2 className="text-primary-foreground font-bold mb-6 uppercase tracking-widest text-sm">{tr.legal}</h2>{/* A11Y-WCAG-1201 A3 */}
               <ul className="space-y-4 text-sm">
-                <li><button onClick={() => go("/privacy-policy")} className="hover:text-primary-foreground">{tr.privacyPolicy}</button></li>
-                <li><button onClick={() => go("/terms-and-conditions")} className="hover:text-primary-foreground">{tr.termsAndConditions}</button></li>
-                <li><button onClick={() => go("/returns-policy")} className="hover:text-primary-foreground">{tr.returnsPolicy}</button></li>
+                <li><a {...nav("/privacy-policy")} className="inline-block hover:text-primary-foreground">{tr.privacyPolicy}</a></li>
+                <li><a {...nav(a11yPath, true)} className="inline-block hover:text-primary-foreground">{lang === "es" ? "Accesibilidad" : "Accessibility"}</a></li>{/* A11Y-WCAG-1201 B4 */}
+                <li><a {...nav("/terms-and-conditions")} className="inline-block hover:text-primary-foreground">{tr.termsAndConditions}</a></li>
+                <li><a {...nav("/returns-policy")} className="inline-block hover:text-primary-foreground">{tr.returnsPolicy}</a></li>
               </ul>
             </div>
           </div>
           <div className="border-t border-muted pt-8 text-center">
             <p className="text-xs mb-4">
               {tr.copyright} |{" "}
-              <button onClick={() => go("/privacy-policy")} className="hover:text-primary-foreground">{tr.privacyPolicy}</button> |{" "}
-              <button onClick={() => go("/terms-and-conditions")} className="hover:text-primary-foreground">{tr.termsAndConditions}</button> |{" "}
-              <button onClick={() => go("/contact-us")} className="hover:text-primary-foreground">{tr.contactUs}</button>
+              <a {...nav("/privacy-policy")} className="inline-block hover:text-primary-foreground">{tr.privacyPolicy}</a> |{" "}
+              <a {...nav("/terms-and-conditions")} className="inline-block hover:text-primary-foreground">{tr.termsAndConditions}</a> |{" "}
+              <a {...nav("/contact-us")} className="inline-block hover:text-primary-foreground">{tr.contactUs}</a>
             </p>
             <p className="text-[10px] leading-relaxed max-w-4xl mx-auto opacity-80">
               {lang === "es"
