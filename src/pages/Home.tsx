@@ -335,6 +335,7 @@ const Home = () => {
       </nav>
 
 
+      <main id="main" className="flex-1 flex flex-col">{/* A11Y-WCAG-1201 A2: one landmark from hero to PaymentBar (region); the old main below is now a same-class div */}
       {/* Hero — unified green to match logo (feedback #2, #8) */}
       <section className="bg-cellpay-green text-primary-foreground">
         <div className="max-w-7xl mx-auto px-5 py-5 sm:py-6 sm:px-6 lg:px-8 text-center">
@@ -373,7 +374,7 @@ const Home = () => {
         </div>
       </section>
 
-      <main id="main" className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
+      <div className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6 max-w-3xl w-full">
           {carriers.map((carrier, idx) => (
             <Link
@@ -408,7 +409,7 @@ const Home = () => {
             </Link>
           ))}
         </div>
-      </main>
+      </div>
 
       {/* Popular carrier quick links — keyword-rich internal anchors for SEO authority flow */}
 
@@ -484,6 +485,7 @@ const Home = () => {
 
 
       <PaymentBar lang={lang} />
+      </main>{/* A11Y-WCAG-1201 A2 */}
       <Footer />
       <LegalBar lang={lang} />
     </div>
