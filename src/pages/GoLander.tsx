@@ -7,7 +7,7 @@ import { PaymentBar } from "@/components/PaymentBar";
 // PAYCOPY-1008: shared payment list (follows src/config/paymentFlags.ts)
 import { payBrandsComma, PAYPAL_SHOWN } from "@/content/paymentMethods";
 // LPX-1010 (SPEC-LPX-3): FAQ text moved to src/content/goPage.ts (shared with the static shell), carrier sentence, plan names.
-import { GO_AD_NAMES, goFaqsEn, goFaqsEs, goCarrierSentence, goTileName, goUsesPayWording, goAutoPayLine, goKeywordsFor } from "@/content/goPage"; // LPX-1017
+import { GO_AD_NAMES, goFaqsEn, goFaqsEs, goCarrierSentence, goTileName, goUsesPayWording, goAutoPayLine, goKeywordsFor, goIndepLine } from "@/content/goPage"; // LPX-1017 // SPEC-DISCLOSURE-1201
 // TOP4-T1-1009: customer-facing carrier names in labels (display only)
 import { displayCarrierName, trademarkCarrierName, activeLineNote, refundFaq } from "@/content/carrierHero";
 // LPX-1010: guest/phone wording for the H1, title and subline (same table the static shell uses).
@@ -620,6 +620,7 @@ const GoLander = ({
   const feeLine = feeCopy1019(carrierSlug, isEs ? "es" : "en", isEs ? "Cargo por servicio mostrado antes de pagar" : "Service fee shown before you pay"); // METRO-FEECOPY-1019
   const faqHeading = isEs ? "Preguntas frecuentes" : "Common questions";
   const faqName = GO_AD_NAMES[carrierSlug] ?? initialName; // ADS-FOLLOWUPS-1008: ad-style name in the FAQs only
+  const indepLine = <p className={metroFirstScreen ? "text-sm mb-2" : "text-sm text-foreground mb-2"}>{goIndepLine(faqName, isEs)}</p>; // SPEC-DISCLOSURE-1201: one line above the phone label (hero band keeps its AA text color)
   // TOP4-T2A-1009: + "What if my payment doesn't go through?" (T-Mobile, AT&T, Simple Mobile, Verizon only); also in the FAQPage JSON-LD below. // SIMPLE-PUSH-1023
   const goRefundFaq = refundFaq(carrierSlug, isEs ? "es" : "en");
   const faqs = [...(isEs ? goFaqsEs(faqName, true) : goFaqsEn(faqName, true)), ...(goRefundFaq ? [goRefundFaq] : [])]; // SPEC-GO-EN-REFILL-1110
@@ -741,6 +742,7 @@ const GoLander = ({
             <p className="text-xs sm:text-sm mt-1">{tagline}</p>{/* A11Y-WCAG-1201-D4: opacity-90 removed */}
             {metroFirstScreen && ( // METRO-FIRSTSCREEN-1023b
               <div className="max-w-[280px] sm:max-w-[420px] mx-auto mt-3 text-center">{/* // METRO-FIRSTSCREEN-1023b */}
+                {indepLine}{/* SPEC-DISCLOSURE-1201 */}
                 <label htmlFor="go-phone-input" className="block text-xs sm:text-sm font-bold mb-1.5">{/* // METRO-FIRSTSCREEN-1023b */}
                   {firstScreenPhoneLabel ?? (isEs ? "Ingrese su número de teléfono de Metro PCS" : "Enter Your Metro PCS Phone Number")}{/* // METRO-FIRSTSCREEN-1023b // FIRSTSCREEN-PAY-EXTEND-1026 */}
                 </label>{/* // METRO-FIRSTSCREEN-1023b */}
@@ -773,6 +775,7 @@ const GoLander = ({
           <div className="w-full max-w-[280px] sm:max-w-[420px] mx-auto px-4 pt-3 pb-1 sm:pt-4" aria-busy="true">
             <div className="bg-card rounded-xl shadow-lg border border-border p-3 sm:p-5 text-center">
               <p className="text-[11px] sm:text-xs text-muted-foreground mb-3">{stepsLine}</p>
+              {indepLine}{/* SPEC-DISCLOSURE-1201: same as the Cricket shell, so nothing moves on load */}
               <label className="block text-xs sm:text-sm font-bold text-foreground mb-1.5 sm:mb-2">
                 {tr.enterPhoneLabel(shownName)}
               </label>
@@ -848,6 +851,7 @@ const GoLander = ({
                 {stepsLine}
               </p>
               {!metroFirstScreen && <>{/* // METRO-FIRSTSCREEN-1023b */}
+              {indepLine}{/* SPEC-DISCLOSURE-1201 */}
               <label
                 htmlFor="go-phone-input"
                 className="block text-xs sm:text-sm font-bold text-foreground mb-1.5 sm:mb-2"
@@ -1130,6 +1134,12 @@ const GoLander = ({
                 {returnsLabel}
               </a>
             </li>
+            <li>{/* SPEC-DISCLOSURE-1201 */}
+              <a href="/about-us" className="hover:text-primary-foreground underline-offset-2 hover:underline">{isEs ? "Acerca de CellPay" : "About CellPay"}</a>{/* SPEC-DISCLOSURE-1201 */}
+            </li>{/* SPEC-DISCLOSURE-1201 */}
+            <li>{/* SPEC-DISCLOSURE-1201 */}
+              <a href="/contact-us" className="hover:text-primary-foreground underline-offset-2 hover:underline">{isEs ? "Contáctenos" : "Contact us"}</a>{/* SPEC-DISCLOSURE-1201 */}
+            </li>{/* SPEC-DISCLOSURE-1201 */}
           </ul>
           <p className="text-xs opacity-80">{tr.copyright}</p>
           <p className="text-[10px] leading-relaxed max-w-3xl mx-auto opacity-70 mt-3">

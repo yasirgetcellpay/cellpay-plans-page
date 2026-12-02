@@ -24,7 +24,7 @@ const TermsAndConditions = () => {
         <p>By using CellPay, you agree to these Terms & Conditions. If you do not agree, please do not use our services.</p>
 
         <h2 className="text-lg font-bold text-foreground pt-3">2. Services</h2>
-        <p>CellPay provides an online platform for purchasing prepaid wireless refills and top-ups for supported U.S. carriers. We act as an authorized payment processor and are not affiliated with any wireless carrier.</p>
+        <p>CellPay provides an online platform for purchasing prepaid wireless refills and top-ups for supported U.S. carriers. We act as an independent payment service and are not affiliated with any wireless carrier.</p>
 
         <h2 className="text-lg font-bold text-foreground pt-3">3. Pricing & Fees</h2>
         <p>All prices are displayed at the time of purchase. A service fee may be applied and will be shown before you confirm payment. Taxes and carrier-specific fees may vary by location.</p>

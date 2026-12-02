@@ -16,7 +16,7 @@ import { weAcceptLine, payBrandsComma, PAYPAL_SHOWN } from "./src/content/paymen
 // LPX-1010: ad-lander H1 / title / subline per carrier (shared with GoLander.tsx).
 import { goLpxForRoute } from "./src/content/goCopy";
 // LPX-1010 (SPEC-LPX-3): carrier sentence + FAQ in the raw HTML of every /go page (shared with GoLander.tsx).
-import { goStaticSentence, goStaticFaqHtml, goAutoPayLine, goRouteInfo, goKeywordsFor } from "./src/content/goPage"; // LPX-1017
+import { goStaticSentence, goStaticFaqHtml, goAutoPayLine, goRouteInfo, goKeywordsFor, goIndepLine, GO_AD_NAMES } from "./src/content/goPage"; // LPX-1017 // SPEC-DISCLOSURE-1201
 // TOP4-T1-1009: carrier first-screen copy (H1/subline, Verizon trust row) shared with DynamicCarrier.tsx / Verizon.tsx.
 import { top4Hero, verizonTrustLine, usCellularNote } from "./src/content/carrierHero"; // BATCH3-1014
 // PRIVACY-1007: privacy policy text (shared with src/pages/PrivacyPolicy.tsx) for the static raw HTML (EN + ES).
@@ -1382,6 +1382,7 @@ const htmlAliasPlugin = (): Plugin => ({
         `<div class="w-full max-w-[280px] sm:max-w-[420px] mx-auto px-4 pt-3 pb-1 sm:pt-4" aria-busy="true">` +
         `<div class="bg-card rounded-xl shadow-lg border border-border p-3 sm:p-5 text-center">` +
         `<p class="text-[11px] sm:text-xs text-muted-foreground mb-3">${s.steps}</p>` +
+        `<p class="text-sm text-foreground mb-2">${escAttr(goIndepLine(GO_AD_NAMES["topup-crc"], isEs))}</p>` + // SPEC-DISCLOSURE-1201
         `<label class="block text-xs sm:text-sm font-bold text-foreground mb-1.5 sm:mb-2">${s.phone}</label>` +
         `<div class="relative mb-3"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-phone absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>` +
         `<input type="tel" readonly tabindex="-1" placeholder="(XXX) XXX-XXXX" aria-label="${s.phone}" class="${inputCls}" value=""></div>` +
@@ -1415,6 +1416,7 @@ const htmlAliasPlugin = (): Plugin => ({
         `<div class="w-full max-w-[280px] sm:max-w-[420px] mx-auto px-4 pt-3 pb-1 sm:pt-4">` +
         `<div class="bg-card rounded-xl shadow-lg border border-border p-3 sm:p-5 text-center">` +
         `<p class="text-[11px] sm:text-xs text-muted-foreground mb-3">${steps}</p>` +
+        `<p class="text-sm text-foreground mb-2">${escAttr(goIndepLine(GO_AD_NAMES["topup-at"], false))}</p>` + // SPEC-DISCLOSURE-1201
         `<label for="go-phone-input" class="block text-xs sm:text-sm font-bold text-foreground mb-1.5 sm:mb-2">${phone}</label>` +
         `<div class="relative mb-3">${GO_PHONE_SVG}` +
         `<input id="go-phone-input" name="phone" type="tel" readonly tabindex="-1" placeholder="(XXX) XXX-XXXX" aria-label="${phone}" class="${inputCls}" value=""></div>` +
@@ -1487,6 +1489,7 @@ const htmlAliasPlugin = (): Plugin => ({
         `<div class="w-full max-w-[280px] sm:max-w-[420px] mx-auto px-4 pt-3 pb-1 sm:pt-4" aria-busy="true">` +
         `<div class="bg-card rounded-xl shadow-lg border border-border p-3 sm:p-5 text-center">` +
         `<p class="text-[11px] sm:text-xs text-muted-foreground mb-3">${steps}</p>` +
+        `<p class="text-sm text-foreground mb-2">${escAttr(goIndepLine(GO_AD_NAMES[slug] ?? look.name, isEs))}</p>` + // SPEC-DISCLOSURE-1201
         `<label for="go-phone-input" class="block text-xs sm:text-sm font-bold text-foreground mb-1.5 sm:mb-2">${escAttr(phone)}</label>` +
         `<div class="relative mb-3">${GO_PHONE_SVG}<input id="go-phone-input" name="phone" type="tel" readonly tabindex="-1" placeholder="(XXX) XXX-XXXX" aria-label="${escAttr(phone)}" class="${inputCls}" value="" style="--tw-ring-color: ${look.color};"></div>` +
         `<label class="flex items-start gap-2 mt-3 mb-3 text-left"><span aria-hidden="true" class="mt-0.5 h-4 w-4 shrink-0"></span>` +

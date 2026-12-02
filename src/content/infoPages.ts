@@ -30,7 +30,7 @@ const aboutMain = (): string =>
 
 const TERMS: Array<[string, string]> = [
   ["1. Acceptance of Terms", "By using CellPay, you agree to these Terms & Conditions. If you do not agree, please do not use our services."],
-  ["2. Services", "CellPay provides an online platform for purchasing prepaid wireless refills and top-ups for supported U.S. carriers. We act as an authorized payment processor and are not affiliated with any wireless carrier."],
+  ["2. Services", "CellPay provides an online platform for purchasing prepaid wireless refills and top-ups for supported U.S. carriers. We act as an independent payment service and are not affiliated with any wireless carrier."],
   ["3. Pricing & Fees", "All prices are displayed at the time of purchase. A service fee may be applied and will be shown before you confirm payment. Taxes and carrier-specific fees may vary by location."],
   ["4. Payment", "We accept Visa, Mastercard, American Express, Discover, Apple Pay, Google Pay, PayPal, Klarna, and Cash App. Payment is processed at the time of purchase. You are responsible for ensuring your payment method is valid and has sufficient funds."],
   ["5. Refills & Delivery", "Refills are processed promptly upon successful payment. You are responsible for entering the correct phone number. CellPay is not liable for refills sent to incorrect numbers."],
