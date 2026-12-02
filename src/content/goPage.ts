@@ -67,7 +67,8 @@ export const GO_AD_NAMES: Record<string, string> = {
   tracfone: "Tracfone",
 };
 
-export const goIndepLine = (c: string, es: boolean) => es ? `CellPay es un servicio de pago independiente, no afiliado con ${c}.` : `CellPay is an independent payment service, not affiliated with ${c}.`; // SPEC-DISCLOSURE-1201
+const INDEP_NAMES: Record<string, string> = { "topup-at": "AT&T", boost: "Boost Mobile", metropcs: "Metro PCS", "topup-crc": "Cricket", verizon: "Verizon" }; // SPEC-DISCLOSURE-1201
+export const goIndepLine = (slug: string, es: boolean, fb = "") => { const c = INDEP_NAMES[slug] ?? GO_AD_NAMES[slug] ?? fb; return es ? `CellPay es un servicio de pago independiente, no afiliado con ${c}.` : `CellPay is an independent payment service, not affiliated with ${c}.`; }; // SPEC-DISCLOSURE-1201
 /** GO-COPY-1008: carrier-specific FAQs (also sent as FAQPage JSON-LD). True claims only: no refunds, no email-receipt claim, no fee amounts. */
 export const goFaqsEn = (c: string, pay = false) => [
   {
