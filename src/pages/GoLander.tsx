@@ -620,7 +620,7 @@ const GoLander = ({
   const feeLine = feeCopy1019(carrierSlug, isEs ? "es" : "en", isEs ? "Cargo por servicio mostrado antes de pagar" : "Service fee shown before you pay"); // METRO-FEECOPY-1019
   const faqHeading = isEs ? "Preguntas frecuentes" : "Common questions";
   const faqName = GO_AD_NAMES[carrierSlug] ?? initialName; // ADS-FOLLOWUPS-1008: ad-style name in the FAQs only
-  const indepLine = <p className={metroFirstScreen ? "text-sm mb-2" : "text-sm text-foreground mb-2"}>{goIndepLine(carrierSlug, isEs, faqName)}</p>; // SPEC-DISCLOSURE-1201: one line above the phone label (hero band keeps its AA text color)
+  const indepLine = <p className={metroFirstScreen ? "" : "text-foreground"} style={{fontSize:"14px",lineHeight:1.3,margin:"0 0 6px"}}>{goIndepLine(carrierSlug, isEs, faqName)}</p>; // SPEC-DISCLOSURE-1201: one line above the phone label (hero band keeps its AA text color)
   // TOP4-T2A-1009: + "What if my payment doesn't go through?" (T-Mobile, AT&T, Simple Mobile, Verizon only); also in the FAQPage JSON-LD below. // SIMPLE-PUSH-1023
   const goRefundFaq = refundFaq(carrierSlug, isEs ? "es" : "en");
   const faqs = [...(isEs ? goFaqsEs(faqName, true) : goFaqsEn(faqName, true)), ...(goRefundFaq ? [goRefundFaq] : [])]; // SPEC-GO-EN-REFILL-1110
