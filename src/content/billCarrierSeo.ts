@@ -312,7 +312,8 @@ export const BILL_PAGES: BillPage[] = [
   },
   { // BILLPAY-BOOST-1022
     ...esPage("/es/boost.html", "Boost Mobile", ["/es/como-pagar/boost-mobile", "Cómo pagar Boost Mobile"]),
-    title: "Pagar Factura Boost Mobile en Línea sin Cuenta | CellPay",
+    title: "Pagar Boost Mobile como Invitado, Sin Cuenta | CellPay", // ES-BOOST-PAY-CTR-1202
+    description: "Pague su factura de Boost Mobile en línea como invitado, solo el número, sin cuenta y sin iniciar sesión. La tarifa de servicio se muestra antes de pagar.", // ES-BOOST-PAY-CTR-1202
     h1: "Pague su Factura de Boost Mobile en Línea",
     sub: "Pague su plan de Boost como invitado, solo con el número. Sin cuenta.",
     faqs: boostFaqs("es"),
