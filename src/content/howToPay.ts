@@ -608,8 +608,8 @@ for (const pg of HOW_TO_PAY_PAGES.filter((p) => p.key === "att-prepaid" && p.lan
 HOW_TO_PAY_PAGES.push( // AEO-11-ULTRA-1017
   en({ // AEO-11-ULTRA-1017
     key: "ultra-mobile", name: "Ultra Mobile", slug: "ultra-mobile", checkout: "/ultra-mobile.html", an: "an", // AEO-11-ULTRA-1017
-    title: "How to Pay Your Ultra Mobile Bill Online (No Login) | CellPay", // AEO-11-ULTRA-1017
-    description: "Pay Ultra Mobile bill online in 2 minutes: enter the Ultra Mobile number, pick a plan, pay by card, Apple Pay, Google Pay or PayPal. No login needed.", // AEO-11-ULTRA-1017
+    title: "Pay Ultra Mobile Online as a Guest (No Login) | CellPay", // AEO-11-ULTRA-1017 // HOWTO-ULTRA-AEO-1204
+    description: "Yes, you can pay an Ultra Mobile bill online as a guest with just the 10-digit phone number. No login or account needed. Service fee shown before you pay.", // AEO-11-ULTRA-1017 // HOWTO-ULTRA-AEO-1204
     h1: "How to Pay Your Ultra Mobile Bill Online", // AEO-11-ULTRA-1017
     intro: "To pay your Ultra Mobile bill online without logging in, open CellPay's Ultra Mobile page, enter the 10-digit Ultra Mobile phone number, pick your plan, and pay. Service fee shown before you pay. Most payments post within a few minutes (up to 30 minutes). CellPay is an independent payment service, not Ultra Mobile.", // AEO-11-ULTRA-1017
     steps: [ // AEO-11-ULTRA-1017
@@ -620,7 +620,7 @@ HOW_TO_PAY_PAGES.push( // AEO-11-ULTRA-1017
       { name: "Pay", text: `Pay with ${PAY_EN} and keep your confirmation.` }, // AEO-11-ULTRA-1017
     ], // AEO-11-ULTRA-1017
     step3: "Pick a plan from the list.", // AEO-11-ULTRA-1017
-    faq2: { q: "Does Ultra Mobile have online guest pay?", a: "Ultra Mobile offers its own payment options on its official website and app. On CellPay you can pay online with only the Ultra Mobile number." }, // AEO-11-ULTRA-1017
+    faq2: { q: "Does Ultra Mobile have online guest pay?", a: "Yes. On CellPay you can pay Ultra Mobile online as a guest with only the 10-digit Ultra Mobile number, with no login or account. Ultra Mobile also offers its own payment options on its official website and app." }, // AEO-11-ULTRA-1017 // HOWTO-ULTRA-AEO-1204
     postA: "Most payments post within a few minutes, but it can take up to 30 minutes for a payment to show on the account. If it hasn't posted after 30 minutes, email support@getcellpay.com with your phone number and transaction details. You see a confirmation with your transaction details once the payment goes through.", // AEO-11-ULTRA-1017
     autoPayA: "Yes. CellPay offers optional Auto Pay that you can turn on at checkout; it's never pre-checked. You can cancel it anytime with 'Unsubscribe From Autopay' on cellpay.us/faq. Payments already made can't be refunded.", // AEO-11-ULTRA-1017
     autoPayBody: "CellPay offers optional Auto Pay that you can turn on at checkout; it's never pre-checked. You can cancel it anytime with 'Unsubscribe From Autopay' on cellpay.us/faq.", // AEO-11-ULTRA-1017
@@ -629,12 +629,12 @@ HOW_TO_PAY_PAGES.push( // AEO-11-ULTRA-1017
       { q: "I paid but my phone still isn't working. What should I do?", a: "Most payments post in a few minutes; some take up to 30 minutes. Restart your phone. If it still isn't working after 30 minutes, tap Help and choose Check order status, or email support@getcellpay.com with your Order ID." }, // AEO-11-ULTRA-1017
     ], // AEO-11-ULTRA-1017
     related: [["/how-to-pay/h2o", "How to pay H2O"], ["/how-to-pay/lyca-mobile", "How to pay Lyca Mobile"], ["/how-to-pay/simple-mobile", "How to pay Simple Mobile"], ["/how-to-use", "How to use CellPay"], ["/faq", "FAQ"], ["/returns-policy", "Returns & Refunds Policy"], ["/privacy-policy", "Privacy Policy"], ["/terms-and-conditions", "Terms & Conditions"], ["/about-us", "About CellPay"], ["/contact-us", "Contact us"]], // AEO-11-ULTRA-1017
-    updatedIso: "2026-10-17", updatedText: "Last updated: October 17, 2026", // AEO-11-ULTRA-1017
+    updatedIso: "2026-12-04", updatedText: "Last updated: December 4, 2026", // AEO-11-ULTRA-1017 // HOWTO-ULTRA-AEO-1204
   }), // AEO-11-ULTRA-1017
   es({ // AEO-11-ULTRA-1017
     key: "ultra-mobile", name: "Ultra Mobile", slug: "ultra-mobile", checkout: "/es/ultra-mobile.html", // AEO-11-ULTRA-1017
-    title: "Cómo pagar Ultra Mobile en línea (sin cuenta) | CellPay", // AEO-11-ULTRA-1017
-    description: "Pague o recargue Ultra Mobile en línea: ingrese el número, elija su plan y pague. Sin cuenta. El cargo por servicio se muestra antes de pagar.", // AEO-11-ULTRA-1017
+    title: "Pagar Ultra Mobile en línea como invitado | CellPay", // AEO-11-ULTRA-1017 // HOWTO-ULTRA-AEO-1204
+    description: "Sí, puede pagar Ultra Mobile en línea como invitado con solo el número de teléfono. Sin cuenta. El cargo por servicio se muestra antes de pagar.", // AEO-11-ULTRA-1017 // HOWTO-ULTRA-AEO-1204
     h1: "Cómo pagar Ultra Mobile en línea", // AEO-11-ULTRA-1017
     intro: "Para pagar su factura de Ultra Mobile en línea sin iniciar sesión, abra la página de Ultra Mobile en CellPay, escriba el número de 10 dígitos, elija su plan y pague. El cargo por servicio se muestra antes de pagar. La mayoría de los pagos se aplican en pocos minutos (hasta 30 minutos). CellPay es un servicio de pago independiente, no Ultra Mobile.", // AEO-11-ULTRA-1017
     steps: [ // AEO-11-ULTRA-1017
@@ -645,7 +645,7 @@ HOW_TO_PAY_PAGES.push( // AEO-11-ULTRA-1017
       { name: "Pague", text: `Pague con ${PAY_ES} y guarde su confirmación.` }, // AEO-11-ULTRA-1017
     ], // AEO-11-ULTRA-1017
     step3: "Elija un plan de la lista.", // AEO-11-ULTRA-1017
-    faq2: { q: "¿Ultra Mobile tiene pago en línea como invitado?", a: "Ultra Mobile ofrece sus propias formas de pago en su sitio web oficial y en su aplicación. En CellPay puede pagar en línea solo con el número de Ultra Mobile." }, // AEO-11-ULTRA-1017
+    faq2: { q: "¿Ultra Mobile tiene pago en línea como invitado?", a: "Sí. En CellPay puede pagar Ultra Mobile en línea como invitado solo con el número de Ultra Mobile de 10 dígitos, sin iniciar sesión ni crear una cuenta. Ultra Mobile también ofrece sus propias formas de pago en su sitio web oficial y en su aplicación." }, // AEO-11-ULTRA-1017 // HOWTO-ULTRA-AEO-1204
     postA: "La mayoría de los pagos se acreditan en pocos minutos, pero el pago puede tardar hasta 30 minutos en aparecer en la cuenta. Si no se ha acreditado después de 30 minutos, escriba a support@getcellpay.com con su número de teléfono y los datos de la transacción. Cuando el pago se completa, verá una confirmación con los datos de su transacción.", // AEO-11-ULTRA-1017
     autoPayA: "Sí. CellPay ofrece Auto Pago opcional que puede activar al pagar; nunca está marcado de antemano. Puede cancelarlo cuando quiera con 'Unsubscribe From Autopay' en cellpay.us/faq. Los pagos ya realizados no se pueden reembolsar.", // AEO-11-ULTRA-1017
     autoPayBody: "CellPay ofrece Auto Pago opcional que puede activar al pagar; nunca está marcado de antemano. Puede cancelarlo cuando quiera con 'Unsubscribe From Autopay' en cellpay.us/faq.", // AEO-11-ULTRA-1017
@@ -654,7 +654,7 @@ HOW_TO_PAY_PAGES.push( // AEO-11-ULTRA-1017
       { q: "Ya pagué, pero mi teléfono todavía no funciona. ¿Qué hago?", a: "La mayoría de los pagos se acreditan en unos minutos; algunos tardan hasta 30 minutos. Reinicie su teléfono. Si después de 30 minutos todavía no funciona, toque Ayuda y elija Ver el estado del pedido, o escriba a support@getcellpay.com con su número de pedido." }, // AEO-11-ULTRA-1017
     ], // AEO-11-ULTRA-1017
     related: [["/es/como-pagar/h2o", "Cómo pagar H2O Wireless"], ["/es/como-pagar/lyca-mobile", "Cómo pagar Lyca Mobile"], ["/es/como-pagar/simple-mobile", "Cómo pagar Simple Mobile"], ["/es/how-to-use", "Cómo usar CellPay"], ["/faq", "Preguntas frecuentes"], ["/returns-policy", "Política de devoluciones y reembolsos"], ["/es/privacy-policy", "Política de privacidad"], ["/terms-and-conditions", "Términos y condiciones"], ["/about-us", "Acerca de CellPay"], ["/contact-us", "Contáctenos"]], // AEO-11-ULTRA-1017
-    updatedIso: "2026-10-17", updatedText: "Última actualización: 17 de octubre de 2026", // AEO-11-ULTRA-1017
+    updatedIso: "2026-12-04", updatedText: "Última actualización: 4 de diciembre de 2026", // AEO-11-ULTRA-1017 // HOWTO-ULTRA-AEO-1204
   }), // AEO-11-ULTRA-1017
 ); // AEO-11-ULTRA-1017
 for (const pg of HOW_TO_PAY_PAGES.filter((p) => p.key === "ultra-mobile")) { // AEO-11-ULTRA-1017
