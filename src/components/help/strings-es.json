@@ -64,6 +64,7 @@
     ],
     "refund": [
       "Su pago se completó correctamente y los pagos completados no se pueden reembolsar.",
+      "Si fue al número equivocado, comuníquese con su compañía y pida que muevan el pago al número correcto. Revise bien el número antes de pagar.",
       "Si su teléfono todavía no funciona, los motivos más comunes son haber pagado menos del monto completo de su factura o plan, o que su ciclo de facturación todavía no haya comenzado.",
       "Primero intente reiniciar su teléfono. Si eso no lo soluciona, llame al 611 desde su teléfono (o al *611 con algunos operadores) y consulte con su operador.",
       "El pago automático (Auto Pay) se puede cancelar en cellpay.us/faq con «Unsubscribe From Autopay»."

@@ -64,6 +64,7 @@
     ],
     "refund": [
       "Your payment posted successfully, and completed payments can't be refunded.",
+      "If it went to the wrong number, please contact the carrier and ask them to move the payment to the correct number. Please always check the number before you pay.",
       "If your phone still isn't working, the most common reasons are paying less than the full bill or plan amount, or a billing cycle that hasn't started yet.",
       "Try restarting your phone first. If that doesn't fix it, call 611 from your phone (or *611 on some carriers) and check with your carrier.",
       "Auto Pay can be cancelled at cellpay.us/faq with \"Unsubscribe From Autopay\"."

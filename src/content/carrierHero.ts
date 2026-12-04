@@ -137,7 +137,7 @@ export const searchFaqs = (slug: string, lang: HeroLang): Array<{ q: string; a: 
         },
         {
           q: "Pagué a un número equivocado. ¿Me pueden devolver el dinero?",
-          a: "Todos los pagos en CellPay son finales, incluso una recarga enviada a un número equivocado. Revise bien el número antes de pagar.",
+          a: "Todos los pagos en CellPay son finales, incluso una recarga enviada a un número equivocado. Si fue al número equivocado, comuníquese con su compañía y pida que muevan el pago al número correcto. Revise bien el número antes de pagar.",
         },
       ]
     : [
@@ -155,7 +155,7 @@ export const searchFaqs = (slug: string, lang: HeroLang): Array<{ q: string; a: 
         },
         {
           q: "I paid the wrong number. Can I get a refund?",
-          a: "All payments through CellPay are final, including a refill sent to a wrong number. Please check the number carefully before you pay.",
+          a: "All payments through CellPay are final, including a refill sent to a wrong number. If it went to the wrong number, please contact the carrier and ask them to move the payment to the correct number. Please always check the number before you pay.",
         },
       ];
 };
