@@ -36,7 +36,6 @@ const ppShow = (): boolean => {
   }
 };
 import { supabase } from "@/integrations/supabase/client";
-import { CARD_ENCRYPT_V5 } from "@/lib/cardEncryptFlags"; // CARD-ENCRYPT-1207
 import {
   validateRecharge,
   submitTransaction as submitTransactionRaw, // DUPCHARGE-1008: wrapped below (duplicate-charge guard)
@@ -2067,27 +2066,8 @@ const Checkout = () => {
       riskified_sessionid: sessionIdRef.current,
       cbsys_sessionid: sessionIdRef.current,
       source: visitorIpRef.current,
-      ctype: detectCardCode(cardDigits), // CARD-ENCRYPT-1207
-    }; // CARD-ENCRYPT-1207
-    if (CARD_ENCRYPT_V5) { // CARD-ENCRYPT-1207: off by default; card fields replaced by one encrypted value kept only in local consts
-      let encrypted_card = ""; // CARD-ENCRYPT-1207
-      try { // CARD-ENCRYPT-1207
-        const { data, error } = await supabase.functions.invoke("encrypt-card", { body: { cc_number: cardDigits, cvv_number: cardCvv, cc_exp_month: expiryDigits.slice(0, 2), cc_exp_year: "20" + expiryDigits.slice(2) } }); // CARD-ENCRYPT-1207
-        if (!error && data && typeof data.encrypted_card === "string") encrypted_card = data.encrypted_card; // CARD-ENCRYPT-1207
-      } catch { /* shown below */ } // CARD-ENCRYPT-1207
-      if (!encrypted_card) { setErrorMsg("Payment failed"); return; } // CARD-ENCRYPT-1207
-      const pay: Record<string, unknown> = { ...payload.payment, encrypted_card }; // CARD-ENCRYPT-1207
-      delete pay.cc_number; delete pay.cc_exp_month; delete pay.cc_exp_year; delete pay.cvv_number; // CARD-ENCRYPT-1207
-      const res = await submitTransaction({ ...payload, payment: pay }) as Record<string, unknown>; // CARD-ENCRYPT-1207
-      handleResult(res); // CARD-ENCRYPT-1207
-      let r = res; // CARD-ENCRYPT-1207
-      if (r.data && typeof r.data === "object" && !Array.isArray(r.data)) { const i = r.data as Record<string, unknown>; r = i.data && typeof i.data === "object" && !Array.isArray(i.data) ? i.data as Record<string, unknown> : i; } // CARD-ENCRYPT-1207
-      if (r.status === true && r.transactionId) { setCardNumber(""); setCardExpiry(""); setCardCvv(""); return; } // CARD-ENCRYPT-1207
-      const errs = [res.errors, (res.data as Record<string, unknown> | undefined)?.errors, r.errors].find((e) => e && typeof e === "object"); // CARD-ENCRYPT-1207
-      const list = errs ? Object.values(errs as Record<string, unknown>).flat().filter((x) => typeof x === "string" && x.trim()).join(" ") : ""; // CARD-ENCRYPT-1207
-      if (list && !res.code) setErrorMsg(list); // CARD-ENCRYPT-1207
-      return; // CARD-ENCRYPT-1207
-    } // CARD-ENCRYPT-1207
+      ctype: detectCardCode(cardDigits),
+    };
     const result = await submitTransaction(payload) as Record<string, unknown>;
     handleResult(result);
   };
