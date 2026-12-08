@@ -36,7 +36,6 @@ const ppShow = (): boolean => {
   }
 };
 import { supabase } from "@/integrations/supabase/client";
-import { CARD_ENCRYPT_V5 } from "@/lib/cardEncryptFlags"; // CARD-ENCRYPT-1208
 import {
   validateRecharge,
   submitTransaction as submitTransactionRaw, // DUPCHARGE-1008: wrapped below (duplicate-charge guard)
@@ -2028,23 +2027,6 @@ const Checkout = () => {
       setErrorMsg(lang === "es" ? "Vuelve a seleccionar tu compañía e inténtalo de nuevo." : "Please re-select your carrier and try again.");
       return;
     }
-    // CARD-ENCRYPT-1208 (Yasir spec 4): with the switch on, the card goes only to the encrypt-card edge function and CellPay gets
-    // payment.encrypted_card instead of cc_number / cc_exp_month / cc_exp_year / cvv_number. The encrypted value lives only in this
-    // local const: never in React state, storage, logs or analytics. Switch off = the exact request body sent today.
-    let encryptedCard = ""; // CARD-ENCRYPT-1208
-    if (CARD_ENCRYPT_V5) { // CARD-ENCRYPT-1208
-      try { // CARD-ENCRYPT-1208
-        const { data, error } = await supabase.functions.invoke("encrypt-card", { body: { cc_number: cardDigits, cvv_number: cardCvv, cc_exp_month: expiryDigits.slice(0, 2), cc_exp_year: "20" + expiryDigits.slice(2) } }); // CARD-ENCRYPT-1208
-        const v = !error && data && typeof data === "object" ? (data as Record<string, unknown>).encrypted_card : undefined; // CARD-ENCRYPT-1208
-        if (typeof v === "string" && v.length > 0) encryptedCard = v; // CARD-ENCRYPT-1208
-      } catch { /* CARD-ENCRYPT-1208: shown below, nothing sent */ }
-      if (!encryptedCard) { // CARD-ENCRYPT-1208: clear error, no charge attempted, card inputs kept so the customer can retry
-        setErrorMsg(lang === "es"
-          ? "No pudimos proteger los datos de su tarjeta en este momento. No se le cobró. Inténtelo de nuevo en un momento o use otro método de pago."
-          : "We couldn't secure your card details just now. You were not charged. Please try again in a moment or use another payment method.");
-        return;
-      }
-    }
     const payload = {
       checkout_version: "5.0",
       payment_method: "cardpayment",
@@ -2064,9 +2046,10 @@ const Checkout = () => {
         city: city.trim(),
         zip: cardZip,
         cc_type: detectCardCode(cardDigits),
-        ...(CARD_ENCRYPT_V5 // CARD-ENCRYPT-1208: encrypted value only; raw card fields only when the switch is off (same keys and order as today)
-          ? { encrypted_card: encryptedCard }
-          : { cc_number: cardDigits, cc_exp_month: expiryDigits.slice(0, 2), cc_exp_year: "20" + expiryDigits.slice(2), cvv_number: cardCvv }),
+        cc_number: cardDigits,
+        cc_exp_month: expiryDigits.slice(0, 2),
+        cc_exp_year: "20" + expiryDigits.slice(2),
+        cvv_number: cardCvv,
         save_cc: saveCard,
         autopay: autoPay,
         autopay_agreement: autoPay && autoPayTerms,
@@ -2087,15 +2070,6 @@ const Checkout = () => {
     };
     const result = await submitTransaction(payload) as Record<string, unknown>;
     handleResult(result);
-    if (CARD_ENCRYPT_V5) { // CARD-ENCRYPT-1208 (Yasir spec 4.5 / 5): clear card inputs after success; show CellPay's 422 field errors
-      let r = result; // CARD-ENCRYPT-1208: same unwrap as handleResult ({ data: { data: { status, message, transactionId } } })
-      if (r.data && typeof r.data === "object" && !Array.isArray(r.data)) { const i = r.data as Record<string, unknown>; r = i.data && typeof i.data === "object" && !Array.isArray(i.data) ? i.data as Record<string, unknown> : i; }
-      const st = String(r.status ?? "").toLowerCase(); // CARD-ENCRYPT-1208
-      if (r.status === true || st === "true" || st === "success" || st === "completed") { setCardNumber(""); setCardExpiry(""); setCardCvv(""); return; } // CARD-ENCRYPT-1208
-      const errs = [r.errors, (result.data as Record<string, unknown> | undefined)?.errors, result.errors].find((e) => e && typeof e === "object"); // CARD-ENCRYPT-1208: 422
-      const list = errs ? Object.values(errs as Record<string, unknown>).flat().filter((x): x is string => typeof x === "string" && x.trim() !== "").join(" ") : ""; // CARD-ENCRYPT-1208
-      if (list && !result.code) setErrorMsg(list.slice(0, 300)); // CARD-ENCRYPT-1208: proxy guard codes keep their own handling
-    }
   };
 
   // PayPal is now handled entirely by SDK Buttons rendered in the UI
