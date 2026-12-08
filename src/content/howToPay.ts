@@ -539,9 +539,9 @@ export const HOW_TO_PAY_PAGES: HtpPage[] = [
   // Pay wording only; no fee amounts, plan prices, H2O phone numbers or H2O fees.
   en({
     key: "h2o", name: "H2O Wireless", slug: "h2o", checkout: "/h2o.html", an: "a",
-    title: "How to Pay Your H2O Wireless Bill Online (No Login) | CellPay",
+    title: "Pay an H2O Wireless Prepaid Bill Online, No Login | CellPay", // HOWTO-PREPAID-TITLES-1206
     description: "Pay H2O bill online in 2 minutes: enter the H2O Wireless number, pick a plan, pay by card, Apple Pay, Google Pay or PayPal. No login needed.",
-    h1: "How to Pay Your H2O Wireless Bill Online",
+    h1: "How to Pay Your H2O Wireless Prepaid Bill Online", // HOWTO-PREPAID-TITLES-1206
     intro: "To pay your H2O Wireless bill online without logging in, open CellPay's H2O Wireless page, enter the 10-digit H2O Wireless phone number, pick your plan, and pay. Service fee shown before you pay. Most payments post within a few minutes (up to 30 minutes). CellPay is an independent payment service, not H2O Wireless.",
     steps: [
       { name: "Open the page", text: "Open the CellPay H2O Wireless page (/h2o.html)." },
@@ -562,7 +562,7 @@ export const HOW_TO_PAY_PAGES: HtpPage[] = [
     related: [["/how-to-pay/net10", "How to pay Net10 Wireless"], ["/how-to-pay/straight-talk", "How to pay Straight Talk"], ["/how-to-pay/simple-mobile", "How to pay Simple Mobile"], ["/guest-h2o.html", "Pay H2O Wireless as a guest"], ["/h2o.html", "Pay H2O Wireless now"], ["/how-to-use", "How to use CellPay"], ["/faq", "FAQ"], ["/returns-policy", "Returns & Refunds Policy"], ["/privacy-policy", "Privacy Policy"], ["/terms-and-conditions", "Terms & Conditions"], ["/about-us", "About CellPay"], ["/contact-us", "Contact us"], ["/accessibility", "Accessibility"]],
     quick: { label: "Quick answer", text: "You can pay an H2O Wireless bill two ways:", items: [[`Online, no call needed, without signing in: on CellPay, enter the 10-digit H2O Wireless number, pick your plan and pay with ${payList("en", { first: "a debit or credit card", appleNote: true }).replace("Klarna", "Klarna (when the total is 25 dollars or more)")}. No H2O Wireless login or CellPay account. You see the total, including any service fee, before you pay.`], ["With H2O Wireless: use the payment options on H2O Wireless's official website or app."]], note: "CellPay is an independent payment service, not H2O Wireless." }, // HOWTO-S1-H2O-AEO-1125
     appendFaqs: [{ q: "Can I pay my H2O Wireless bill with a debit card without signing in?", a: `Yes. On CellPay you pay with ${payList("en", { first: "a debit or credit card", appleNote: true }).replace("Klarna", "Klarna (when the total is 25 dollars or more)")} using only the 10-digit H2O Wireless number. No H2O Wireless login or CellPay account is needed. CellPay is an independent payment service, not H2O Wireless.` }], // HOWTO-S1-H2O-AEO-1125
-    updatedIso: "2026-11-25", updatedText: "Last updated: November 25, 2026", // HOWTO-S1-H2O-AEO-1125
+    updatedIso: "2026-12-08", updatedText: "Last updated: December 8, 2026", // HOWTO-S1-H2O-AEO-1125 // HOWTO-PREPAID-TITLES-1206
   }),
   es({
     key: "h2o", name: "H2O Wireless", slug: "h2o", checkout: "/es/h2o.html",

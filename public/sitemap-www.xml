@@ -881,7 +881,7 @@
   <!-- AEO-10-H2O-1016: H2O Wireless how-to-pay pair -->
   <url>
     <loc>https://www.cellpay.us/how-to-pay/h2o</loc>
-    <lastmod>2026-11-25</lastmod>
+    <lastmod>2026-12-08</lastmod><!-- HOWTO-PREPAID-TITLES-1206 -->
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.cellpay.us/how-to-pay/h2o" />
