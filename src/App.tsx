@@ -646,8 +646,8 @@ const App = () => (
               brandColor="hsl(27,100%,50%)"
               logo={boostLogo}
               h1="Pay Your Boost Mobile Bill as a Guest"
-              title="Pay Your Boost Mobile Bill as a Guest | CellPay"
-              description="Pay your Boost Mobile bill as a guest. Just your phone number, no login. Pay with debit or credit card. Service fee shown before you pay."
+              title="Boost Mobile Guest Pay – Pay Your Phone Bill | CellPay"
+              description="Boost Mobile guest pay: pay your Boost Mobile phone bill with just your phone number, no login. Make a Boost payment with debit or credit card. Service fee shown before you pay."
             />
           }
         />
@@ -661,8 +661,8 @@ const App = () => (
               brandColor="hsl(27,100%,50%)"
               logo={boostLogo}
               h1="Pay Your Boost Mobile Bill as a Guest"
-              title="Pay Your Boost Mobile Bill as a Guest | CellPay"
-              description="Pay your Boost Mobile bill as a guest. Just your phone number, no login. Pay with debit or credit card. Service fee shown before you pay."
+              title="Boost Mobile Guest Pay – Pay Your Phone Bill | CellPay"
+              description="Boost Mobile guest pay: pay your Boost Mobile phone bill with just your phone number, no login. Make a Boost payment with debit or credit card. Service fee shown before you pay."
             />
           }
         />
