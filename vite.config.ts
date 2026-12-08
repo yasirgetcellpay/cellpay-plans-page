@@ -1543,7 +1543,6 @@ const htmlAliasPlugin = (): Plugin => ({
       // PAYCOPY-1008: shared list (same as GoLander PAY_METHODS)
       const payMethods = payBrandsComma();
       const esApBelow = isEs && (slug === "att" || slug === "verizon" || slug === "ultra"); // GO-ES-VZ-ATT-LCP-1114-v2: same rule as GoLander esApBelow // GO-ES-ULTRA-LCP-1115: + ES Ultra
-      const apBelow = esApBelow || (!isEs && slug === "h2o"); // GO-H2O-FOLD-1205: EN /go/h2o shell: Auto Pay card after the loader block (same placement as ES AT&T/Verizon/Ultra); layout only
       const apCardHtml = // GO-ES-VZ-ATT-LCP-1114-v2: same Auto Pay card markup as before, now a const so it can be placed
         `<div class="w-full max-w-[280px] sm:max-w-[420px] mx-auto px-4 pt-2 pb-2">` +
         `<div class="bg-card rounded-xl border border-border px-3 py-3 sm:px-4 sm:py-3 text-left">` +
@@ -1590,14 +1589,14 @@ const htmlAliasPlugin = (): Plugin => ({
         (goMfs ? `<div class="max-w-[280px] sm:max-w-[420px] mx-auto mt-3 text-center"><p class="" style="font-size:14px;line-height:1.3;margin:0 0 6px">${escAttr(goIndepLine(cs, isEs))}</p></div>` : "") + // SPEC-DISCLOSURE-1201: same spot/classes as GoLander metroFirstScreen
         `</div></section>` +
         ((!isEs && slug === "att") ? goAttEnScreen(look.color) : "") + // ATT-LP-QS-1114
-        (apBelow ? "" : apCardHtml) + // GO-ES-VZ-ATT-LCP-1114-v2: ES AT&T / Verizon render the same card after the loader block
+        (esApBelow ? "" : apCardHtml) + // GO-ES-VZ-ATT-LCP-1114-v2: ES AT&T / Verizon render the same card after the loader block
         (slug === "cricket"
           ? goCricketScreen(isEs, look.color)
           : (goLcpCardScreen(slug, isEs, look) ?? // GO-LANDER-LCP-1124
             ((goMfs || (!isEs && slug === "att") ? "" : `<div class="w-full max-w-[280px] sm:max-w-[420px] mx-auto px-4 pt-3 pb-1 sm:pt-4"><div class="bg-card rounded-xl shadow-lg border border-border p-3 sm:p-5 text-center"><p class="text-[11px] sm:text-xs text-muted-foreground mb-3">${isEs ? "3 pasos: número → monto → pagar" : "3 steps: number → amount → pay"}</p><p class="text-foreground" style="font-size:14px;line-height:1.3;margin:0 0 6px">${escAttr(goIndepLine(cs, isEs))}</p></div></div>`) + // SPEC-DISCLOSURE-1201: same spot/classes as GoLander's card
             `<div class="flex justify-center items-start py-16 flex-1 min-h-screen">` +
             `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-loader-circle h-10 w-10 animate-spin text-muted-foreground"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>` +
-            `</div>`)) + (apBelow ? apCardHtml : "") + goStaticFaqHtml(route, a11yText(look.color, "#f5f5f5"))) + // GO-ES-VZ-ATT-LCP-1114-v2 // A11Y-WCAG-1201-D4
+            `</div>`)) + (esApBelow ? apCardHtml : "") + goStaticFaqHtml(route, a11yText(look.color, "#f5f5f5"))) + // GO-ES-VZ-ATT-LCP-1114-v2 // A11Y-WCAG-1201-D4
         `</div></div>`
       );
     };
