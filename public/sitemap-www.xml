@@ -568,7 +568,7 @@
   <!-- CRICKET-GUIDE-1014: Cricket Wireless how-to-pay pair -->
   <url>
     <loc>https://www.cellpay.us/how-to-pay/cricket</loc>
-    <lastmod>2026-11-28</lastmod><!-- BILLPAY-TITLES-P1-1105 --><!-- // HOWTO-CRICKET-AEO-1126 -->
+    <lastmod>2026-12-08</lastmod><!-- BILLPAY-TITLES-P1-1105 --><!-- // HOWTO-CRICKET-AEO-1126 --><!-- HOWTO-CRICKET-TITLE-1206 -->
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.cellpay.us/how-to-pay/cricket" />

@@ -447,8 +447,8 @@ export const HOW_TO_PAY_PAGES: HtpPage[] = [
   // (ES: /es/topup-crc.html), no amount prefill. Pay wording only; no fee amounts or plan prices.
   en({
     key: "cricket", name: "Cricket Wireless", slug: "topup-crc", checkout: "/topup-crc.html", an: "a",
-    title: "How to Pay Cricket Wireless Online | CellPay",
-    description: "Pay your Cricket Wireless bill online with just the phone number. No login. Choose the amount, see the total and pay. Service fee shown before you pay.",
+    title: "Pay Your Cricket Wireless Bill Online, No Login | CellPay", // HOWTO-CRICKET-TITLE-1206
+    description: "Yes, you can pay a Cricket Wireless bill online as a guest with just the 10-digit phone number. No login or account needed. Service fee shown before you pay.", // HOWTO-CRICKET-TITLE-1206
     h1: "How to pay Cricket Wireless online",
     intro: `To pay Cricket Wireless online, open CellPay's Cricket page, enter the 10-digit Cricket number, choose the amount and review the total (service fee shown before you pay). Then pay with ${PAY_EN}. No Cricket login needed.`,
     step3: "Choose a plan from the list or enter the amount you want to pay.",
@@ -462,7 +462,7 @@ export const HOW_TO_PAY_PAGES: HtpPage[] = [
     related: [["/how-to-pay/boost-mobile", "How to pay Boost Mobile"], ["/how-to-pay/metro-pcs", "How to pay Metro by T-Mobile"], ["/how-to-pay/att-prepaid", "How to pay AT&T Prepaid"], ["/topup-crc.html", "Cricket bill pay"], ["/how-to-use", "How to use CellPay"], ["/faq", "FAQ"], ["/returns-policy", "Returns & Refunds Policy"], ["/privacy-policy", "Privacy Policy"], ["/terms-and-conditions", "Terms & Conditions"], ["/about-us", "About CellPay"], ["/contact-us", "Contact us"], ["/accessibility", "Accessibility"]], // BILLPAY-TITLES-P1-1105
     quick: { label: "Quick answer", text: "You can pay a Cricket Wireless bill without signing in two ways:", items: [[`Online on CellPay: enter the 10-digit Cricket number, pick an amount and pay with ${payList("en", { first: "a debit or credit card", appleNote: true }).replace("Klarna", "Klarna (when the total is 25 dollars or more)")}. No Cricket login or CellPay account. You see the total, including any service fee, before you pay.`], ["With Cricket: use Quick Pay on Cricket's official website. It also works without signing in."]], note: "Quick Pay checked on Cricket's official support page on November 28, 2026. CellPay is an independent payment service, not Cricket Wireless." }, // HOWTO-CRICKET-AEO-1126
     appendFaqs: [{ q: "Can I pay my Cricket bill as a guest with a debit card?", a: `Yes. On CellPay you pay with ${payList("en", { first: "a debit or credit card", appleNote: true }).replace("Klarna", "Klarna (when the total is 25 dollars or more)")} using only the 10-digit Cricket number. No Cricket login or CellPay account is needed. Cricket also offers Quick Pay on its official website. CellPay is an independent payment service, not Cricket Wireless.` }], // HOWTO-CRICKET-AEO-1126
-    updatedIso: "2026-11-28", updatedText: "Last updated: November 28, 2026", // HOWTO-CRICKET-AEO-1126
+    updatedIso: "2026-12-08", updatedText: "Last updated: December 8, 2026", // HOWTO-CRICKET-AEO-1126 // HOWTO-CRICKET-TITLE-1206
   }),
   es({
     key: "cricket", name: "Cricket Wireless", slug: "topup-crc", checkout: "/es/topup-crc.html",
