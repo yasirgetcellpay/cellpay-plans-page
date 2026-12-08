@@ -8,6 +8,7 @@ import { tmoGuardGate } from "../_shared/tmoRetryGuard.ts"; // TMO-LOOKUP-1020
 import { raceNull } from "../_shared/raceNull.ts"; // DB-OUTAGE-TRACK-1017
 import { ultraHealth } from "../_shared/ultraSmart.ts"; // ULTRA-SMART-PREVENT-1024
 import { memdupKey, memdupCheck, memdupUpdate, type MemdupEntry } from "../_shared/memdup.ts"; // DB-OUTAGE-TRACK-1017
+import { deriveCard, hasEncryptedCard, encryptedCardPresent, cardUnreadableBody, scrubB64, redactCardEcho, redactCardText, type DerivedCard } from "../_shared/cardDerive.ts"; // CLDD59-P6
 import { categorizeLoadText, isCcRefundBody } from "../_shared/loadTextCategory.ts"; // LOADTEXT-PICK-1019
 const MEMDUP = new Map<string, MemdupEntry>(); // DB-OUTAGE-TRACK-1017
 function waitUntilSafe(p: Promise<unknown>): void { try { const rt = (globalThis as unknown as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } }).EdgeRuntime; if (rt && typeof rt.waitUntil === "function") rt.waitUntil(p); } catch { /* ignore */ } } // DB-OUTAGE-TRACK-1017
@@ -366,7 +367,7 @@ async function rpcSoon(name: string, args: Record<string, unknown>): Promise<voi
 }
 
 // RAW-REPLY-LOG-1022: redacted, size-capped copy of CellPay's raw refill reply for failed / auto-refunded orders. Never throws.
-const RAW_SECRET_KEY_RE = /secret|api[_-]?key|apikey|token|password|passwd|auth|cvv|cvc|cvv2|card_?num|cardnumber|ccnum|cc_?number|pan$|^pan|expir|exp_?(month|year|date)|^exp$|security_?code|track_?data|nonce|cryptogram|signature/i; // RAW-REPLY-LOG-1022
+const RAW_SECRET_KEY_RE = /secret|api[_-]?key|apikey|token|password|passwd|auth|cvv|cvc|cvv2|card_?num|cardnumber|ccnum|cc_?number|pan$|^pan|expir|exp_?(month|year|date)|^exp$|security_?code|track_?data|nonce|cryptogram|signature|encrypt|cipher|cc_|card/i; // RAW-REPLY-LOG-1022 // CLDD59-P6: + encrypt|cipher|cc_|card
 function redactRawReply(v: unknown, depth = 0): unknown { // RAW-REPLY-LOG-1022
   if (depth > 12) return "[depth]";
   if (Array.isArray(v)) return v.slice(0, 200).map((x) => redactRawReply(x, depth + 1));
@@ -375,7 +376,7 @@ function redactRawReply(v: unknown, depth = 0): unknown { // RAW-REPLY-LOG-1022
     for (const [k, x] of Object.entries(v as Record<string, unknown>)) out[k] = RAW_SECRET_KEY_RE.test(k) ? "[redacted]" : redactRawReply(x, depth + 1);
     return out;
   }
-  if (typeof v === "string") return v.replace(/\b\d{13,19}\b/g, "[redacted]"); // card-number-like digit runs
+  if (typeof v === "string") return scrubB64(v.replace(/\b\d{13,19}\b/g, "[redacted]")); // card-number-like digit runs // CLDD59-P6: + long Base64 runs
   return v;
 }
 function buildRawReplyPatch(data: unknown): Record<string, unknown> | null { // RAW-REPLY-LOG-1022
@@ -407,6 +408,7 @@ async function finishTransactionLog(
   wrapped: Record<string, unknown>,
   paymentMethod?: string | null,
   timeoutMs?: number, // DB-OUTAGE-TRACK-1017
+  redactCard = false, // CLDD59-P6: encrypted-card request -> stored reply/message get any echoed card value masked
 ) {
   if (!id) return;
   const result = unwrapTransactionResult(wrapped);
@@ -444,8 +446,8 @@ async function finishTransactionLog(
       _status: isSuccess ? "success" : "failed",
       _hashid: text(result.hashid ?? result.id),
       _transaction_id: text(result.transactionId ?? result.transaction_id),
-      _error_message: isSuccess ? null : text(result.msg ?? result.message ?? wrapped.error),
-      _raw_response: result,
+      _error_message: isSuccess ? null : redactCard ? (((m) => (m === null ? null : redactCardText(m)))(text(result.msg ?? result.message ?? wrapped.error))) : text(result.msg ?? result.message ?? wrapped.error), // CLDD59-P6
+      _raw_response: redactCard ? redactCardEcho(result) : result, // CLDD59-P6
     }, timeoutMs); // DB-OUTAGE-TRACK-1017
   } catch (error) {
     console.error("[tx-log] finalize failed:", error instanceof Error ? error.message : error);
@@ -496,13 +498,13 @@ function cardFactJson(v: unknown): Record<string, unknown> {
   try { return asRecord(JSON.parse(v)); } catch { return {}; }
 }
 
-async function logCardFacts(id: string | null, payload: Record<string, unknown>, wrapped: Record<string, unknown>, paymentMethod: string | null): Promise<void> {
+async function logCardFacts(id: string | null, payload: Record<string, unknown>, wrapped: Record<string, unknown>, paymentMethod: string | null, derived?: DerivedCard | null): Promise<void> { // CLDD59-P6: derived = encrypted card
   try {
     if (!id) return;
     const pay = asRecord(payload.payment);
     const billing = asRecord(payload.billing);
     const method = String(paymentMethod || "").toLowerCase();
-    const pan = method.startsWith("card") ? String(pay.cc_number ?? payload.cc_number ?? "").replace(/\D/g, "") : "";
+    const pan = method.startsWith("card") && !derived ? String(pay.cc_number ?? payload.cc_number ?? "").replace(/\D/g, "") : ""; // CLDD59-P6
     const result = unwrapTransactionResult(wrapped);
     const st = String(result.status ?? "").toLowerCase();
     const ok = wrapped.success === true && (result.status === true || st === "true" || st === "success" || st === "completed");
@@ -531,9 +533,9 @@ async function logCardFacts(id: string | null, payload: Record<string, unknown>,
       transaction_log_id: id,
       payment_method: text(paymentMethod),
       outcome: ok ? "success" : "failed",
-      card_bin: pan.length >= 12 ? pan.slice(0, 6) : null,
-      card_bin8: pan.length >= 16 ? pan.slice(0, 8) : null, // [v3] 8-digit BIN only for 16+ digit PANs (PCI first-8/last-4)
-      card_last4: pan.length >= 12 ? pan.slice(-4) : walletLast4,
+      card_bin: derived ? derived.bin6 : pan.length >= 12 ? pan.slice(0, 6) : null, // CLDD59-P6
+      card_bin8: derived ? derived.bin8 : pan.length >= 16 ? pan.slice(0, 8) : null, // [v3] 8-digit BIN only for 16+ digit PANs (PCI first-8/last-4) // CLDD59-P6
+      card_last4: derived ? derived.last4 : pan.length >= 12 ? pan.slice(-4) : walletLast4, // CLDD59-P6
       card_brand: method.startsWith("card") ? text(pay.cc_type ?? payload.ctype ?? payload.card_type) : walletBrand,
       card_funding: walletFunding,
       processor_txn_id: cardFactPick(proc, ["CCTransactionId", "ccTransactionId", "cc_transaction_id", "processor_transaction_id"]),
@@ -1585,7 +1587,7 @@ function mfJson(v: unknown): Record<string, unknown> {
   try { return asRecord(JSON.parse(v)); } catch { return {}; }
 }
 
-function buildMf(p: Record<string, unknown>, cpDev: Record<string, unknown>, method: string | null): Mf {
+function buildMf(p: Record<string, unknown>, cpDev: Record<string, unknown>, method: string | null, derived?: DerivedCard | null): Mf { // CLDD59-P6
   const out: Mf = { device: null, did: null, visitor: null, card: null, card_exp: null, addr: null, cardFpSrc: null, bin6: null, last4: null };
   try {
     const fp = String(cpDev.dev_fp ?? "");
@@ -1596,7 +1598,8 @@ function buildMf(p: Record<string, unknown>, cpDev: Record<string, unknown>, met
     const m = String(method || "").toLowerCase();
     const pay = asRecord(p.payment);
     if (m.startsWith("card")) {
-      const pan = String(pay.cc_number ?? p.cc_number ?? "").replace(/\D/g, "");
+      if (derived) { out.bin6 = derived.bin6; out.last4 = derived.last4; out.card = `${out.bin6}:${out.last4}`; out.card_exp = derived.card_exp; out.cardFpSrc = derived.fpSrc; } // CLDD59-P6
+      const pan = derived ? "" : String(pay.cc_number ?? p.cc_number ?? "").replace(/\D/g, ""); // CLDD59-P6
       if (pan.length >= 12) {
         out.bin6 = pan.slice(0, 6); out.last4 = pan.slice(-4); out.card = `${out.bin6}:${out.last4}`;
         const mm = String(pay.cc_exp_month ?? p.cc_exp_month ?? "").replace(/\D/g, "").padStart(2, "0").slice(-2);
@@ -1820,7 +1823,7 @@ async function dupchargeCheck(p: Record<string, unknown>, ctx?: { shape: string;
 
 // [dedupe BL-3] Duplicate-charge guard: phone|amount|method|card-or-token, HMAC'd in memory (PAN/token never stored or logged).
 // One atomic RPC (checkout_dedupe_claim, advisory lock): first claim in 10 s passes, repeats are refused. Fail-open, 1 s timeout.
-async function dedupeClaim(p: Record<string, unknown>, method: string | null): Promise<boolean> {
+async function dedupeClaim(p: Record<string, unknown>, method: string | null, derived?: DerivedCard | null): Promise<boolean> { // CLDD59-P6
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const hashKey = Deno.env.get("GUARD_HASH_KEY") || serviceKey;
@@ -1833,8 +1836,8 @@ async function dedupeClaim(p: Record<string, unknown>, method: string | null): P
   const pm = (method || "").trim().toLowerCase();
   const tok = (v: unknown) => (v === undefined || v === null || v === "" ? "" : typeof v === "string" ? v : JSON.stringify(v));
   const digits = (v: unknown) => String(v ?? "").replace(/\D/g, "");
-  const pan = digits(pay.cc_number ?? p.cc_number);
-  const fp = pan
+  const pan = derived ? "" : digits(pay.cc_number ?? p.cc_number); // CLDD59-P6
+  const fp = derived ? derived.dedupeFp : pan // CLDD59-P6
     ? `pan:${pan}:${digits(pay.cc_exp_month ?? p.cc_exp_month)}/${digits(pay.cc_exp_year ?? p.cc_exp_year)}`
     : tok(p.google_pay_token) || tok(p.apple_pay_token) || tok(p.plaid_token) || tok(p.klarna_auth_token) || tok(p.payment_token) || tok(ppAuthOrderId(p.paypal_authorization)); // [PAYPAL-REBUILD-1009] same approval twice = duplicate
   const enc = new TextEncoder();
@@ -2651,10 +2654,10 @@ function logRawCellPayReply(txLogId: string | null, endpoint: string, httpStatus
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!supabaseUrl || !serviceKey) return;
     // Also cover aliases that do not contain the requested sensitive-key terms; never retain card data or wallet cryptograms.
-    const sensitiveKey = /card|cvv|cvc|exp|token|nonce|secret|password|account_number|routing|plaid|approval|profile|cc_?number|payment_?data|cryptogram|signature|security_?code/i;
-    const scrubText = (value: string): string => value
+    const sensitiveKey = /card|cvv|cvc|exp|token|nonce|secret|password|account_number|routing|plaid|approval|profile|cc_?number|payment_?data|cryptogram|signature|security_?code|encrypt|cipher|cc_/i; // CLDD59-P6: + encrypt|cipher|cc_
+    const scrubText = (value: string): string => scrubB64(value // CLDD59-P6: + long Base64 runs
       .replace(/\d{12,}/g, "[redacted]")
-      .replace(/\b(?:[\w.-]*(?:card|cvv|cvc|exp|token|nonce|secret|password|account_number|routing|plaid|approval|profile|cc_?number|payment_?data|cryptogram|signature|security_?code)[\w.-]*)\s*[=:]\s*(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s,;&<>]+)/gi, "[redacted]");
+      .replace(/\b(?:[\w.-]*(?:card|cvv|cvc|exp|token|nonce|secret|password|account_number|routing|plaid|approval|profile|cc_?number|payment_?data|cryptogram|signature|security_?code|encrypt|cipher|cc_)[\w.-]*)\s*[=:]\s*(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s,;&<>]+)/gi, "[redacted]"));
     const scrubCopy = (value: unknown): unknown => {
       if (Array.isArray(value)) return value.map(scrubCopy);
       if (value && typeof value === "object") {
@@ -2887,11 +2890,37 @@ function nameHasCardDigits(v: unknown, depth = 0): boolean {
   return sum >= 6;
 }
 
+// [CLDD59-P6] CELLPAY_CARD_KEY missing in the proxy: encrypted card payments are refused (CARD_UNREADABLE) and one ops_alarms row is
+// written per hour (no value, no body). Background only, never throws, never affects the response.
+let cardKeyAlarmAt = 0;
+function cardKeyAlarmLater(): void {
+  try {
+    const now = Date.now();
+    if (now - cardKeyAlarmAt < 3600000) return;
+    cardKeyAlarmAt = now;
+    const url = Deno.env.get("SUPABASE_URL"); const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !key) return;
+    const headers = { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json" };
+    waitUntilSafe((async () => {
+      try {
+        const since = encodeURIComponent(new Date(now - 3600000).toISOString());
+        const prior = await fetch(`${url}/rest/v1/ops_alarms?kind=eq.CARD_KEY_MISSING&created_at=gte.${since}&select=id&limit=1`, { headers, signal: AbortSignal.timeout(1500) });
+        if (!prior.ok) { await prior.body?.cancel(); return; }
+        const rows: unknown = await prior.json();
+        if (!Array.isArray(rows) || rows.length > 0) return;
+        const w = await fetch(`${url}/rest/v1/ops_alarms`, { method: "POST", headers: { ...headers, prefer: "return=minimal" }, signal: AbortSignal.timeout(1500), body: JSON.stringify({ source: "cellpay-proxy", kind: "CARD_KEY_MISSING", ref: "cellpay-proxy", severity: "alarm", detail: { note: "CELLPAY_CARD_KEY not readable in cellpay-proxy; encrypted card payments refused with CARD_UNREADABLE" } }) });
+        await w.body?.cancel();
+      } catch { /* alarm must never affect checkout */ }
+    })());
+  } catch { /* ignore */ }
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
+  let cardEncSeen = false; // CLDD59-P6: this request carried encrypted_card -> the catch below never echoes an error message
   try {
     const apiKey = Deno.env.get("CELLPAY_API_KEY");
     const apiSecret = Deno.env.get("CELLPAY_API_SECRET");
@@ -3038,6 +3067,21 @@ serve(async (req) => {
     // [plaid v2] A Plaid checkout carries no Plaid token or Link metadata past this point (guards, log row, CellPay).
     const isPlaidCheckout = shouldLogTransaction && (paymentMethod || "").toLowerCase() === "plaid";
     if (isPlaidCheckout) for (const k of PLAID_V2_DROP) delete payloadRecord[k];
+    // [CLDD59-P6] Encrypted card (payment.encrypted_card, checkout 5.0): decrypt in memory ONLY to rebuild the same guard keys the raw
+    // cc_number path builds (BIN6/BIN8/last4/MMYY + the two fingerprint sources). The body sent to CellPay is never touched (encrypted_card
+    // only). Any failure (no key, bad Base64/length/padding/JSON/field, short PAN, raw + encrypted mixed) = CARD_UNREADABLE before every
+    // guard, the log row and CellPay; only a PII-free guard event "card_decrypt_fail:<reason>" is written. Raw cc_number bodies: unchanged.
+    let cardDerived: DerivedCard | null = null;
+    if (encryptedCardPresent(payloadRecord)) cardEncSeen = true;
+    if (shouldLogTransaction && hasEncryptedCard(payloadRecord, paymentMethod)) {
+      const dc = await deriveCard(payloadRecord, Deno.env.get("CELLPAY_CARD_KEY"));
+      if (!dc.ok) {
+        try { recordGuardEvent({ code: `card_decrypt_fail:${dc.reason}`, method: "POST", endpoint_shape: "checkout/transaction", origin_host: originHost(guardOrigin), has_origin: guardOrigin !== null }); } catch { /* ignore */ }
+        if (dc.reason === "nokey") cardKeyAlarmLater();
+        return new Response(JSON.stringify(cardUnreadableBody(body.lang, body.uiLang)), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      cardDerived = dc.derived;
+    }
     // [CHECKOUT-RL-1030eve] Early junk reject + rate limits on POST checkout/transaction, BEFORE any transaction_logs row.
     // Calm RETRY_LATER (same message as blocklist). Fail-open on limiter / ASN errors. PII-free buckets (ap1Hash HMAC).
     if (shouldLogTransaction) {
@@ -3091,7 +3135,7 @@ serve(async (req) => {
     if (shouldLogTransaction) {
       try {
         const pay0 = asRecord(payloadRecord.payment);
-        const m1 = buildMf(payloadRecord, cpDev, paymentMethod);
+        const m1 = buildMf(payloadRecord, cpDev, paymentMethod, cardDerived);
         const rin0 = {
           phone: text(payloadRecord.phone_number ?? payloadRecord.phoneNumber), email: text(pay0.email ?? payloadRecord.email),
           amount: Number(payloadRecord.amount), total: Number(payloadRecord.total), carrier_slug: text(payloadRecord.carrier_slug ?? payloadRecord.carrierSlug), // RISK-RULES-1020
@@ -3211,7 +3255,7 @@ serve(async (req) => {
       // [FRAUD-MULTIBLOCK-1012] Multi-factor block (device / exact card / address). Mode read first (60 s cache, 300 ms, error = off).
       // on = await check (1.2 s fail-open), same calm 200 as above; shadow = check + log in the background only; off = skip.
       try {
-        mf = buildMf(payloadRecord, cpDev, paymentMethod);
+        mf = buildMf(payloadRecord, cpDev, paymentMethod, cardDerived);
         mfIpP = mfIpEnrich(reqIp);
         const mfMode = await mfBlockMode();
         if (mfMode === "on") {
@@ -3231,7 +3275,7 @@ serve(async (req) => {
         const mode = await riskEngineMode(AbortSignal.timeout(300)); // 60 s per-isolate cache
         if (mode !== "off") {
           const pay = asRecord(payloadRecord.payment);
-          const m0 = mf ?? buildMf(payloadRecord, cpDev, paymentMethod);
+          const m0 = mf ?? buildMf(payloadRecord, cpDev, paymentMethod, cardDerived);
           const rin = {
             phone: text(payloadRecord.phone_number ?? payloadRecord.phoneNumber), email: text(pay.email ?? payloadRecord.email),
             amount: Number(payloadRecord.amount), total: Number(payloadRecord.total), carrier_slug: text(payloadRecord.carrier_slug ?? payloadRecord.carrierSlug), // RISK-RULES-1020
@@ -3287,7 +3331,7 @@ serve(async (req) => {
     // [CARDVEL-1109] Distinct-card velocity (card only). Same calm 200 as the blocklist; nothing is charged. Fail-open.
     if (shouldLogTransaction && (paymentMethod || "").toLowerCase() === "cardpayment") {
       try {
-        if (await cardVelRefuse(payloadRecord, mf ?? buildMf(payloadRecord, cpDev, paymentMethod), guardOrigin)) {
+        if (await cardVelRefuse(payloadRecord, mf ?? buildMf(payloadRecord, cpDev, paymentMethod, cardDerived), guardOrigin)) {
           return new Response(JSON.stringify({ success: false, blocked: true, code: "RETRY_LATER", retry_after: 1800, message: "We couldn't process this card right now. Please try again in about 30 minutes or use a different payment method. You were not charged." }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
         }
       } catch { /* cardvel fails open */ }
@@ -3389,13 +3433,13 @@ serve(async (req) => {
     // [dedupe BL-3] Same payment already claimed in the last 10 s (checkout_dedupe). Fail-open. Calm 200, before the log and CellPay.
     if (shouldLogTransaction) {
       try {
-        if (await dedupeClaim(payloadRecord, paymentMethod)) {
+        if (await dedupeClaim(payloadRecord, paymentMethod, cardDerived)) { // CLDD59-P6
           recordGuardEvent({ code: "dedupe_hit", method: "POST", endpoint_shape: "checkout/transaction", origin_host: originHost(guardOrigin), has_origin: guardOrigin !== null });
           return new Response(JSON.stringify({ success: false, blocked: true, code: "DUPLICATE", message: "This payment is already being processed. Please wait a moment before trying again; you will not be charged twice." }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
         }
       } catch { /* dedupe fails open */ }
     }
-    const memKey = shouldLogTransaction && (paymentMethod || "").toLowerCase() !== "pockyt" ? memdupKey(payloadRecord, paymentMethod) : null; // DB-OUTAGE-TRACK-1017
+    const memKey = shouldLogTransaction && (paymentMethod || "").toLowerCase() !== "pockyt" ? memdupKey(payloadRecord, paymentMethod, cardDerived?.last4) : null; // DB-OUTAGE-TRACK-1017 // CLDD59-P6
     if (memKey) { // DB-OUTAGE-TRACK-1017: after BL-3, all existing guards unchanged
       const hit = memdupCheck(MEMDUP, memKey, memdupConfirmed);
       if (hit?.code === "SESSION_PAID") {
@@ -3416,6 +3460,7 @@ serve(async (req) => {
       ? createTransactionLog(payloadRecord, callerHost, logUa.ua, { ...arbLogMeta(payloadRecord, bearerToken, body.lang), ...visitSourceMeta(body.visit_source), ...retryMetaFrom(body.retry_meta), ...(isPayPalTx ? { paypal_order_id: ppTxOrderId, paypal_step: "transaction" } : {}), ...namesSentMeta(payloadRecord) /* ACCENT-FOLD-1015C */, ...ultraMdnMeta(payloadRecord, ultraPtSite), uiLang: body.uiLang === "es" ? "es" : "en", ua_src: logUa.src }, clickIdsFrom(body.click_ids), // PREP-META-1029 // POSTPAY-SMS-34332-1030 // UA-BLANK-FIX-1130
           mf ? await mfLogMeta(mf, null) : {}, 20000)
       : Promise.resolve(null); // DB-OUTAGE-TRACK-1017
+    if (cardDerived && mf) mf.cardFpSrc = null; // CLDD59-P6: fingerprint source already hashed into the log row; drop it
     waitUntilSafe(createP); // DB-OUTAGE-TRACK-1017
     const txLogId = await raceNull(createP, 3000); // DB-OUTAGE-TRACK-1017
     if (mf && txLogId) mfIpPatchLater(txLogId, mfIpP); // [FRAUD-MULTIBLOCK-1012 FIX] mf_ip added in the background only
@@ -3536,9 +3581,9 @@ serve(async (req) => {
         const id = await logIdP();
         // SUCCESS-FLAG-FIX-1016: finalize only this new failed order, retaining the full original reply for audit.
         if (refundAudit && id) {
-          try { await callDatabaseRpc("finalize_transaction_log", { _id: id, _status: "failed", _hashid: null, _transaction_id: null, _error_message: REFUND_FAILURE_MESSAGE, _raw_response: refundAudit }, 10000); }
+          try { await callDatabaseRpc("finalize_transaction_log", { _id: id, _status: "failed", _hashid: null, _transaction_id: null, _error_message: REFUND_FAILURE_MESSAGE, _raw_response: cardEncSeen ? redactCardEcho(refundAudit) : refundAudit /* CLDD59-P6 */ }, 10000); }
           catch (error) { console.error("[tx-log] refund finalize failed:", error instanceof Error ? error.message : error); }
-        } else await finishTransactionLog(id, logWrapped, paymentMethod, 10000);
+        } else await finishTransactionLog(id, logWrapped, paymentMethod, 10000, cardEncSeen); // CLDD59-P6
         try { // AUTOPAY-MERCHCFG-1101
           const merchResult = unwrapTransactionResult(logWrapped); // AUTOPAY-MERCHCFG-1101
           const merchMsg = String(merchResult.message || merchResult.msg || logWrapped.error || ""); // AUTOPAY-MERCHCFG-1101
@@ -3553,14 +3598,15 @@ serve(async (req) => {
               const prior = await fetch(`${merchUrl}/rest/v1/ops_alarms?kind=eq.AUTOPAY_MERCHCFG&created_at=gte.${since}&select=id&limit=1`, { headers, signal: AbortSignal.timeout(1500) }); // AUTOPAY-MERCHCFG-1101
               const priorRows: unknown = prior.ok ? await prior.json() : null; // AUTOPAY-MERCHCFG-1101
               if (Array.isArray(priorRows) && priorRows.length === 0) { // AUTOPAY-MERCHCFG-1101
-                const safeMsg = merchMsg.replace(/\b(?:card\w*|cc\w*|cvv\w*|cvc\w*|expir\w*|token|password|authorization|apikey)\s*[:=]\s*\S+/gi, "[redacted]").replace(/\b(?:\d[\s().+-]*){5,}\b/g, "[redacted]").slice(0, 120); // AUTOPAY-MERCHCFG-1101
+                const safeMsg = scrubB64(merchMsg.replace(/(?:[\w.-]*(?:card|cc_|cvv|cvc|expir|encrypt|token|password|authorization|apikey)[\w.-]*)\s*[:=]\s*\S+/gi, "[redacted]")).replace(/\b(?:\d[\s().+-]*){5,}\b/g, "[redacted]").slice(0, 120); // AUTOPAY-MERCHCFG-1101 // CLDD59-P6: no leading \b, + encrypt, + Base64 runs
                 await fetch(`${merchUrl}/rest/v1/ops_alarms`, { method: "POST", headers, signal: AbortSignal.timeout(1500), body: JSON.stringify({ source: "cellpay-proxy", kind: "AUTOPAY_MERCHCFG", ref: String(id), severity: "alarm", detail: { phone_last4: String(payloadRecord.phone_number || payloadRecord.phoneNumber || "").replace(/\D/g, "").slice(-4), carrier: text(payloadRecord.carrier_name ?? payloadRecord.carrierName ?? payloadRecord.carrierId ?? payloadRecord.carrier_id), method: paymentMethod, msg: safeMsg } }) }); // AUTOPAY-MERCHCFG-1101
               } // AUTOPAY-MERCHCFG-1101
             } // AUTOPAY-MERCHCFG-1101
           } // AUTOPAY-MERCHCFG-1101
         } catch { /* fail open; diagnostics cannot change payment outcomes */ } // AUTOPAY-MERCHCFG-1101
         await logDataErr(id, payloadRecord, logWrapped, paymentMethod); // [OURSIDE-RETRY-1012] masked, failed data-error rows only
-        if (!isPlaidCheckout && /^(card|applepay|googlepay|klarna)/i.test(String(paymentMethod || ""))) await logCardFacts(id, payloadRecord, logWrapped, paymentMethod); // [CARDLOG-1007 v3] never throws
+        if (!isPlaidCheckout && /^(card|applepay|googlepay|klarna)/i.test(String(paymentMethod || ""))) await logCardFacts(id, payloadRecord, logWrapped, paymentMethod, cardDerived); // [CARDLOG-1007 v3] never throws // CLDD59-P6
+        cardDerived = null; // CLDD59-P6: last reader done; drop the derived card data
         // REFUNDED-STATE-1017: keep each RPC's own existing fail-open cap.
         if (id && !isPockytCreate) {
           if (unconfirmedKind) await rpcSoon("tx_log_meta_merge", { _id: id, _patch: { charge_unconfirmed: true, crash_kind: unconfirmedKind } });
@@ -3651,7 +3697,8 @@ serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Unknown error";
+    // CLDD59-P6: a request with encrypted_card never echoes an error message (name + fixed code only); others get long Base64 runs masked.
+    const message = cardEncSeen ? `proxy_error:${error instanceof Error ? error.name : "unknown"}` : scrubB64(error instanceof Error ? error.message : "Unknown error");
     console.error("cellpay-proxy error:", message);
     return new Response(JSON.stringify({ error: message }), {
       status: 500,

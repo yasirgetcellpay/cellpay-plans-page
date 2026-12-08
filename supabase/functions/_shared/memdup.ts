@@ -4,13 +4,13 @@ export const MEMDUP_MS = 180000;
 export const MEMDUP_UNKNOWN_MS = 600000;
 function record(v: unknown): Record<string, unknown> { return v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {}; }
 function cardFactJson(v: unknown): Record<string, unknown> { if (typeof v !== "string") return record(v); try { return record(JSON.parse(v)); } catch { return {}; } }
-export function memdupKey(payload: Record<string, unknown>, paymentMethod: string | null): string | null {
+export function memdupKey(payload: Record<string, unknown>, paymentMethod: string | null, derivedLast4?: string | null): string | null { // CLDD59-P6: derivedLast4 = encrypted card
   const phone = String(payload.phone_number ?? "").replace(/\D/g, "").slice(-10);
   const amount = Number(payload.amount);
   if (phone.length !== 10 || !Number.isFinite(amount) || amount <= 0) return null;
   const method = String(paymentMethod || "").toLowerCase();
   let last4 = "";
-  if (method.startsWith("card")) last4 = String(record(payload.payment).cc_number ?? "").replace(/\D/g, "").slice(-4);
+  if (method.startsWith("card")) last4 = derivedLast4 != null ? derivedLast4 : String(record(payload.payment).cc_number ?? "").replace(/\D/g, "").slice(-4); // CLDD59-P6
   else if (method === "applepay") last4 = /(\d{4})\s*$/.exec(String(record(cardFactJson(payload.apple_pay_token).paymentMethod).displayName ?? ""))?.[1] || "";
   return `${phone}|${amount.toFixed(2)}|${method}|${last4}`;
 }
