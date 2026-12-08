@@ -81,6 +81,7 @@ const en = (o: {
   intro?: string; // CRICKET-GUIDE-1014: optional answer-first intro override
   steps?: Array<{ name: string; text: string }>; // AEO-09-NET10-1015: optional steps override
   quick?: HtpQuick; appendFaqs?: HtpFaq[]; // HOWTO-METRO-AEO-1123
+  faq4a?: string; // HOWTO-TMOBILE-PREPAID-AEO-1205: optional "What payment methods can I use?" answer override (T-Mobile Prepaid EN only)
 }): HtpPage => ({
   quick: o.quick, // HOWTO-METRO-AEO-1123
   key: o.key, lang: "en", path: `/how-to-pay/${o.key}`, enPath: `/how-to-pay/${o.key}`, esPath: `/es/como-pagar/${o.key}`,
@@ -113,7 +114,7 @@ const en = (o: {
     ...(o.faq2 ? [o.faq2] : []),
     { q: `How fast does ${o.key === "att-prepaid" ? "an" : "a"} ${o.name} payment through CellPay post?`, a: o.postA ?? /* SEO-CONTENT-1014 */ /* BATCH3-1014 */ "Most payments post within a few minutes, but it can take up to 30 minutes for a payment to show on the account. If it hasn't posted after 30 minutes, email support@getcellpay.com with your phone number and transaction details. You see a confirmation with your transaction details once the payment goes through." },
     { q: `Is there a fee to pay ${o.name} on CellPay?`, a: "Yes, a service fee applies. The service fee is shown in the order summary before you pay, so you see the full total first. Taxes and fees can vary by location." },
-    { q: "What payment methods can I use?", a: METHODS_EN },
+    { q: "What payment methods can I use?", a: o.faq4a ?? METHODS_EN }, // HOWTO-TMOBILE-PREPAID-AEO-1205
     { q: `Can I pay someone else's ${o.name} phone?`, a: `Yes. You only need their ${o.name} phone number. The charge goes on your payment method, not their account. Double-check the number, because all CellPay payments are final: a payment sent to a wrong number can't be refunded or cancelled.` },
     { q: `Can I set up automatic ${o.name} payments?`, a: o.autoPayA },
     { q: `What do I need to pay my ${o.name} bill?`, a: `Only the 10-digit ${o.name} phone number, the amount or plan you want, and a payment method. You don't need a carrier login, a CellPay account or the account holder's password.` },
@@ -267,8 +268,9 @@ export const HOW_TO_PAY_PAGES: HtpPage[] = [
   }),
   en({
     key: "t-mobile-prepaid", name: "T-Mobile Prepaid", slug: "tmobile", checkout: "/tmobile-flexi.html", an: "a",
-    title: "How to Pay Your T-Mobile Prepaid Bill Online, No Login | CellPay",
-    description: `T-Mobile Prepaid pay bill online, no login: enter the number, pick an amount, pay by ${payWith("en", "card")}.`,
+    title: "Pay Your T-Mobile Prepaid Bill Online, No Login | CellPay", // HOWTO-TMOBILE-PREPAID-AEO-1205
+    description: "Yes, you can pay a T-Mobile Prepaid bill online as a guest with just the 10-digit phone number. No login or account. Service fee shown before you pay.", // HOWTO-TMOBILE-PREPAID-AEO-1205
+    faq4a: `You can pay with ${payList("en", { first: "a debit or credit card (" + CARD_BRANDS + ")", appleNote: true }).replace("Klarna", "Klarna (when the total is 25 dollars or more)")}. You see the total, including any service fee, before you pay.`, // HOWTO-TMOBILE-PREPAID-AEO-1205
     h1: "How to Pay Your T-Mobile Prepaid Bill Online (No Login)",
     step3: "Choose a plan from the list or enter a custom amount.",
     autoPayA: "Yes. CellPay offers optional Auto Pay that you can turn on at checkout; it's never pre-checked. You can cancel it anytime with 'Unsubscribe From Autopay' on cellpay.us/faq. Payments already made can't be refunded.",
@@ -278,7 +280,7 @@ export const HOW_TO_PAY_PAGES: HtpPage[] = [
     ],
     related: [["/how-to-pay/simple-mobile", "How to pay Simple Mobile"], ["/how-to-pay/straight-talk", "How to pay Straight Talk"], ["/how-to-pay/att-prepaid", "How to pay AT&T Prepaid"], ["/how-to-pay/verizon-prepaid", "How to pay Verizon Prepaid"], ["/tmobile-flexi.html", "T-Mobile Prepaid bill pay"], ["/how-to-use", "How to use CellPay"], ["/faq", "FAQ"], ["/returns-policy", "Returns & Refunds Policy"], ["/privacy-policy", "Privacy Policy"], ["/terms-and-conditions", "Terms & Conditions"], ["/about-us", "About CellPay"], ["/contact-us", "Contact us"], ["/accessibility", "Accessibility"], ["/sms-terms", "SMS Terms"], ["/digital-millennium-copyright-act-dmca-compliance.html", "DMCA Compliance"]], // BILLPAY-TITLES-P1-1105
     quick: { label: "Quick answer", text: "You can pay T-Mobile without signing in two ways:", items: [[`Online on CellPay, without signing in: enter the 10-digit T-Mobile phone number, pick an amount or plan and pay with ${payList("en", { first: "a debit or credit card", appleNote: true }).replace("Klarna", "Klarna (when the total is 25 dollars or more)")}. No T-Mobile login or CellPay account. You see the total, including any service fee, before you pay. Payments are final, so check the number first.`], ["With T-Mobile: use Guest Pay on T-Mobile's own site. Its page says you can pay a bill without signing in with a T-Mobile phone or account number."]], note: "CellPay is an independent payment service, not T-Mobile." }, // HOWTO-TMOBILE-AEO-1130
-    updatedIso: "2026-11-30", updatedText: "Last updated: November 30, 2026", // HOWTO-TMOBILE-AEO-1130
+    updatedIso: "2026-12-08", updatedText: "Last updated: December 8, 2026", // HOWTO-TMOBILE-AEO-1130 // HOWTO-TMOBILE-PREPAID-AEO-1205
   }),
   es({
     key: "t-mobile-prepaid", name: "T-Mobile Prepaid", slug: "tmobile", checkout: "/es/tmobile-flexi.html",
