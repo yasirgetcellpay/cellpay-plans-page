@@ -1478,6 +1478,31 @@ const htmlAliasPlugin = (): Plugin => ({
         return (goSmsGuardEs = true);
       } catch (e) { return fail("read error " + String(e)); }
     };
+    // GO-SIMPLE-MOBILE-PHONE-SHELL-1206: EN /go/simple-mobile shell prints GoLander's metroFirstScreen phone block (label + readonly input) so it paints at FCP. Shell only; copy strings are the ones GoLander/App.tsx already render.
+    const GO_SM_PHONE_LABEL_EN = "Enter Your Simple Mobile Phone Number";
+    const GO_SM_PHONE_INPUT_CLS = "w-full h-10 sm:h-12 pl-10 sm:pl-11 pr-4 rounded-lg border border-input bg-background text-sm sm:text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent text-center";
+    let goSmPhoneGuard: boolean | null = null;
+    const goSmPhoneShellMatchesSource = (): boolean => {
+      if (goSmPhoneGuard !== null) return goSmPhoneGuard;
+      const fail = (why: string) => { console.warn("[GO-SIMPLE-MOBILE-PHONE-SHELL-1206] guard FAIL (" + why + "): today's shell kept for /go/simple-mobile"); return (goSmPhoneGuard = false); };
+      try {
+        const src = fs.readFileSync(path.resolve(__dirname, "src/pages/GoLander.tsx"), "utf8");
+        const app = fs.readFileSync(path.resolve(__dirname, "src/App.tsx"), "utf8");
+        const i18n = fs.readFileSync(path.resolve(__dirname, "src/lib/i18n.ts"), "utf8");
+        const need: Array<[string, string]> = [
+          ["hero div", '<div className="max-w-[280px] sm:max-w-[420px] mx-auto mt-3 text-center">'],
+          ["label", '<label htmlFor="go-phone-input" className="block text-xs sm:text-sm font-bold mb-1.5">'],
+          ["phone icon", '<Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />'],
+          ["input classes", 'className="' + GO_SM_PHONE_INPUT_CLS + '" />'],
+          ["tagline p", '<p className="text-xs sm:text-sm mt-1">{tagline}</p>'],
+          ["sentence p", '<p className="text-xs sm:text-sm mt-1">{goCarrierSentence(carrierSlug, isEs ? "es" : "en", faqName)}</p>'],
+        ];
+        for (const [name, s] of need) { const n = src.split(s).length - 1; if (name === "phone icon" ? n < 1 : n !== 1) return fail("GoLander " + name + " changed"); }
+        if (app.split('firstScreenPhoneLabel="' + GO_SM_PHONE_LABEL_EN + '"').length !== 3) return fail("App.tsx EN Simple Mobile label changed");
+        if (i18n.split('phonePlaceholder: "(XXX) XXX-XXXX",').length !== 3) return fail("phone placeholder changed");
+        return (goSmPhoneGuard = true);
+      } catch (e) { return fail("read error " + String(e)); }
+    };
     const goLcpCardScreen = (slug: string, isEs: boolean, look: { name: string; color: string }): string | null => {
       if (!(isEs ? GO_LCP_SHELL_ES_SLUGS : GO_LCP_SHELL_EN_SLUGS).includes(slug)) return null; // Part A EN + Part B ES slugs only
       if (!(isEs ? goSmsSpanEsMatchesSource() : goSmsSpanMatchesSource())) return null; // §4.4 guard: fall back to today's spinner shell
@@ -1543,6 +1568,8 @@ const htmlAliasPlugin = (): Plugin => ({
       // PAYCOPY-1008: shared list (same as GoLander PAY_METHODS)
       const payMethods = payBrandsComma();
       const esApBelow = isEs && (slug === "att" || slug === "verizon" || slug === "ultra"); // GO-ES-VZ-ATT-LCP-1114-v2: same rule as GoLander esApBelow // GO-ES-ULTRA-LCP-1115: + ES Ultra
+      const smPs = !isEs && slug === "simple-mobile" && !noCallLine && goSmPhoneShellMatchesSource(); // GO-SIMPLE-MOBILE-PHONE-SHELL-1206
+      const smPhoneDiv = smPs ? `<div class="max-w-[280px] sm:max-w-[420px] mx-auto mt-3 text-center"><p class="" style="font-size:14px;line-height:1.3;margin:0 0 6px">${escAttr(goIndepLine(cs, isEs))}</p><label for="go-phone-input" class="block text-xs sm:text-sm font-bold mb-1.5">${GO_SM_PHONE_LABEL_EN}</label><div class="relative">${GO_PHONE_SVG}<input id="go-phone-input" name="phone" type="tel" readonly tabindex="-1" placeholder="(XXX) XXX-XXXX" aria-label="${GO_SM_PHONE_LABEL_EN}" class="${GO_SM_PHONE_INPUT_CLS}" value=""></div></div>` : ""; // GO-SIMPLE-MOBILE-PHONE-SHELL-1206: same markup/order as GoLander metroFirstScreen block (tagline, [indep+label+input], sentence, En español)
       const apCardHtml = // GO-ES-VZ-ATT-LCP-1114-v2: same Auto Pay card markup as before, now a const so it can be placed
         `<div class="w-full max-w-[280px] sm:max-w-[420px] mx-auto px-4 pt-2 pb-2">` +
         `<div class="bg-card rounded-xl border border-border px-3 py-3 sm:px-4 sm:py-3 text-left">` +
@@ -1573,20 +1600,20 @@ const htmlAliasPlugin = (): Plugin => ({
         ((!isEs && slug === "att" && !noCallLine) ? `<p class="text-xs sm:text-sm mt-1 font-semibold">AT&amp;T Prepaid pay bill for any plan here.</p>` : "") + // GO-ATT-PLAN-LINE-1119: EN /go/att shell only, same markup as GoLander // A11Y-WCAG-1201-D4
         (!isEs && slug === "boost" && noCallLine // GO-BOOST-LCP-1112: one static lead block, same as GoLander boostLead
           ? `<p class="text-xs sm:text-sm mt-1" style="padding-bottom:0.75rem">${tagline}<br>${goStaticSentence(route)}<br><span class="font-bold">${noCallLine}</span><br><a href="${escAttr(esHref as string)}" lang="es" hreflang="es" class="font-semibold underline underline-offset-2">En español</a></p>` // GO-BOOST-LCP-1112 // A11Y-WCAG-1201-D4
-          : (!isEs && (slug === "att" || slug === "simple-mobile" || slug === "metro" || slug === "tmobile" || slug === "verizon" || slug === "straight-talk" || slug === "h2o" || slug === "ultra" || slug === "cricket") && !noCallLine // GO-ATT-LCP-1111B // GO-SM-LCP-1112: same static lead block for EN /go/simple-mobile (shell only) // GO-METRO-LCP-1112: same, EN /go/metro (shell only) // GO-TMOBILE-LCP-1112 // GO-VERIZON-LCP-1112 // GO-ST-LCP-1112 // GO-H2O-LCP-1112 // GO-ULTRA-LCP-1113 // GO-CRICKET-LCP-1118
+          : (!isEs && (slug === "att" || (slug === "simple-mobile" && !smPs) || slug === "metro" || slug === "tmobile" || slug === "verizon" || slug === "straight-talk" || slug === "h2o" || slug === "ultra" || slug === "cricket") && !noCallLine // GO-ATT-LCP-1111B // GO-SM-LCP-1112: same static lead block for EN /go/simple-mobile (shell only) // GO-METRO-LCP-1112: same, EN /go/metro (shell only) // GO-TMOBILE-LCP-1112 // GO-VERIZON-LCP-1112 // GO-ST-LCP-1112 // GO-H2O-LCP-1112 // GO-ULTRA-LCP-1113 // GO-CRICKET-LCP-1118
           ? `<p class="text-xs sm:text-sm mt-1" style="padding-bottom:0.5rem">${tagline}<br>${goStaticSentence(route)}<br><a href="${escAttr(esHref as string)}" lang="es" hreflang="es" class="font-semibold underline underline-offset-2">En español</a></p>` // GO-ATT-LCP-1111B // A11Y-WCAG-1201-D4
           : (isEs && (slug === "tmobile" || slug === "simple-mobile" || slug === "verizon" || slug === "att" || slug === "ultra" || slug === "metro" || slug === "h2o" || slug === "cricket") && !noCallLine // GO-ES-LCP-1113: one static lead block for ES T-Mobile / Simple Mobile (shell only, no language link) // GO-ES-VZ-ATT-LCP-1114: + ES Verizon / AT&T // GO-ES-ULTRA-LCP-1115: + ES Ultra // ES-GO-MERGED-LEAD-1117: + ES Metro / H2O // GO-CRICKET-LCP-1118
           ? `<p class="text-xs sm:text-sm mt-1" style="padding-bottom:0.25rem">${tagline}<br>${goStaticSentence(route)}</p>` // GO-ES-LCP-1113 // A11Y-WCAG-1201-D4
           : (isEs && slug === "boost" && noCallLine // GO-ES-BOOST-LCP-1113: one static lead block for ES Boost (shell only, no language link; bold no-call line kept as a span)
           ? `<p class="text-xs sm:text-sm mt-1" style="padding-bottom:0.25rem">${tagline}<br>${goStaticSentence(route)}<br><span class="font-bold">${noCallLine}</span></p>` // GO-ES-BOOST-LCP-1113 // A11Y-WCAG-1201-D4
           : ( // GO-ATT-LCP-1111B
-          `<p class="text-xs sm:text-sm mt-1">${tagline}</p>` + // A11Y-WCAG-1201-D4
+          `<p class="text-xs sm:text-sm mt-1">${tagline}</p>` + smPhoneDiv + // A11Y-WCAG-1201-D4 // GO-SIMPLE-MOBILE-PHONE-SHELL-1206
           (goStaticSentence(route) ? `<p class="text-xs sm:text-sm mt-1">${goStaticSentence(route)}</p>` : "") + // A11Y-WCAG-1201-D4
           (noCallLine ? `<p class="text-xs sm:text-sm font-bold mt-1">${noCallLine}</p>` : "") +
           (esHref
             ? `<p class="text-xs sm:text-sm mt-1"><a href="${escAttr(esHref)}" lang="es" hreflang="es" class="font-semibold underline underline-offset-2">En español</a></p>`
             : "")))))) + // GO-BOOST-LCP-1112 // GO-ES-LCP-1113 // GO-ES-BOOST-LCP-1113
-        (goMfs ? `<div class="max-w-[280px] sm:max-w-[420px] mx-auto mt-3 text-center"><p class="" style="font-size:14px;line-height:1.3;margin:0 0 6px">${escAttr(goIndepLine(cs, isEs))}</p></div>` : "") + // SPEC-DISCLOSURE-1201: same spot/classes as GoLander metroFirstScreen
+        (goMfs && !smPs ? `<div class="max-w-[280px] sm:max-w-[420px] mx-auto mt-3 text-center"><p class="" style="font-size:14px;line-height:1.3;margin:0 0 6px">${escAttr(goIndepLine(cs, isEs))}</p></div>` : "") + // SPEC-DISCLOSURE-1201: same spot/classes as GoLander metroFirstScreen
         `</div></section>` +
         ((!isEs && slug === "att") ? goAttEnScreen(look.color) : "") + // ATT-LP-QS-1114
         (esApBelow ? "" : apCardHtml) + // GO-ES-VZ-ATT-LCP-1114-v2: ES AT&T / Verizon render the same card after the loader block
