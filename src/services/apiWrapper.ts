@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { gpApRetryMeta } from "@/lib/gpayApLog"; // GPAY-AP-LOG-1208
 import { readRetryCtx } from "@/lib/refundRetry"; // REFUND-RETRY-1018
 import { readFunds, readKlarnaSrc } from "@/lib/declineRecovery"; // KLARNA-FUNNEL-1017
 
@@ -463,6 +464,7 @@ function storedRetryMeta(payload: Record<string, unknown>): Record<string, unkno
   } catch { /* ignore */ }
   try { if (String(payload.payment_method).toLowerCase() === "klarna") out.klarna_src = readKlarnaSrc(String(payload.phone_number || "").replace(/\D/g, "")); } catch { /* ignore */ } // KLARNA-FUNNEL-1017
   try { const rr = readRetryCtx(); if (rr) { out.retry_src = "refund_retry"; out.retry_from_carrier = rr.from_carrier; out.retry_action = rr.action; out.retry_cause = rr.cause; if (rr.stage === "late") out.retry_stage = "late"; } } catch { /* ignore */ } // REFUND-RETRY-1018 // REFUND-RETRY-LATE-1018
+  try { Object.assign(out, gpApRetryMeta(payload.payment_method)); } catch { /* ignore */ } // GPAY-AP-LOG-1208: gp_autopay / gp_ap_drop (Google Pay only; never in the payload)
   return Object.keys(out).length ? out : undefined;
 }
 

@@ -69,6 +69,7 @@ import { ultraChargeVerified, ultraVerifyText } from "@/lib/ultraBPath"; // ULTR
 import { setUltraMdnActive } from "@/services/apiWrapper"; // ULTRA-MDN-1029
 import { readCheckoutCtx, writeCheckoutCtx, clearCheckoutCtx, resolveCheckoutFromUrl, carrierPageTarget, cashAppReturnTarget, stripResumeParams, readCheckoutMethod, writeCheckoutMethod } from "@/lib/checkoutResume";
 import { trackFunnel, resetFunnel, funnelFired } from "@/lib/funnelEvents"; // CHECKOUT-FUNNEL
+import { gpGateState, apTickResult, gpApDropFor, setGpApMeta, type ApTickResult, type GpGateLike } from "@/lib/gpayApLog"; // GPAY-AP-LOG-1208
 import { readDeclineAb, writeFunds, patchFunds, clearFunds, setKlarnaSrc, readKlarnaSrc, clearKlarnaSrc, type KlarnaSrc } from "@/lib/declineRecovery"; // KLARNA-FUNNEL-1017
 import { merchCfgOfferFor, MERCHCFG_COPY } from "@/lib/declineRecovery"; // AUTOPAY-MERCHCFG-1101
 import type { KlarnaFunnelEvent, FunnelData } from "@/lib/funnelEvents"; // KLARNA-FUNNEL-1017
@@ -516,7 +517,7 @@ const Checkout = () => {
   mktOptInRef.current = true; // CONSENT-TERMS-1014: consent is given by placing the order (see terms line above PLACE ORDER NOW)
   useEffect(() => { try { sessionStorage.setItem("cp_mkt_consent_v1", "1"); } catch { /* ignore */ } }, []); // CONSENT-EVERY-ATTEMPT-1016: the consent line is shown on this page, so attempts from here carry consent
   const checkoutConfigRef = useRef<Record<string, unknown> | null>(null); // APAP-1007: mirror of checkoutConfig (state is declared below)
-  const [gpGate, setGpGate] = useState<{ ok: boolean; site: string } | null>(null); // GPAY-AUTOPAY-1008: gpay_autopay_check answer (offer stage)
+  const [gpGate, setGpGate] = useState<GpGateLike>(null); // GPAY-AUTOPAY-1008: gpay_autopay_check answer (offer stage) // GPAY-AP-LOG-1208: + to (timed out)
   const [gpayApDropped, setGpayApDropped] = useState<string | null>(null); // SPEC-GPAY-AP-SURFACE-1029
   const gpRecurringRef = useRef(false); // GPAY-AUTOPAY-1008: true only when THIS Google Pay order sent the Auto Pay flags
   const [, setApConfigTick] = useState(0);
@@ -897,7 +898,7 @@ const Checkout = () => {
   };
   // GPAY-AUTOPAY-1008: Fraud & QA enrollment gates (blocklist, VEL1 24 h, <=1 failed attempt 24 h, 1 name per phone 30 d; A4 behind a
   // DB flag) + our site kill switch, through the boolean-only RPC gpay_autopay_check (it never says which gate failed). Fail closed.
-  const gpayAutoPayCheck = useCallback(async (args: { phone: string; email: string; first?: string; last?: string; country?: string; stage: "offer" | "submit" }): Promise<{ ok: boolean; site: string }> => {
+  const gpayAutoPayCheck = useCallback(async (args: { phone: string; email: string; first?: string; last?: string; country?: string; stage: "offer" | "submit" }): Promise<{ ok: boolean; site: string; to?: boolean }> => {
     const call = Promise.resolve((supabase as unknown as { rpc: (fn: string, a: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }> }).rpc("gpay_autopay_check", {
       _phone: args.phone, _email: args.email, _first: args.first ?? null, _last: args.last ?? null, _country: args.country ?? null, _stage: args.stage,
     })).then(({ data, error }) => {
@@ -905,7 +906,7 @@ const Checkout = () => {
       const site = d && typeof d.site === "string" ? d.site : "off";
       return { ok: !error && !!d && d.ok === true, site };
     });
-    const timeout = new Promise<{ ok: boolean; site: string }>((resolve) => setTimeout(() => resolve({ ok: false, site: "off" }), 3000));
+    const timeout = new Promise<{ ok: boolean; site: string; to?: boolean }>((resolve) => setTimeout(() => resolve({ ok: false, site: "off", to: true }), 3000)); // GPAY-AP-LOG-1208: same fail-closed answer, marked as a timeout
     try { return await Promise.race([call, timeout]); } catch { return { ok: false, site: "off" }; }
   }, []);
   const gpPhone = state ? normalizePhone(String(state.phone || "")) : "";
@@ -921,6 +922,15 @@ const Checkout = () => {
   const [paypalReady, setPaypalReady] = useState(false);
   const paypalContainerRef = useRef<HTMLDivElement>(null);
   const paypalButtonsRef = useRef<{ close: () => void } | null>(null);
+  // GPAY-AP-LOG-1208: one autopay_tick funnel event per Auto Pay tick (max 10 per page load). Logging only; never changes what the tick does.
+  const apTickNRef = useRef(0);
+  const apTickLog = (result: ApTickResult) => {
+    try {
+      apTickNRef.current += 1;
+      if (apTickNRef.current > 10) return;
+      trackFunnel("autopay_tick", { ...funnelDataRef.current, ap_tick_method: paymentMethod, ap_tick_result: result, ap_tick_gate: gpGateState(paymentMethod, gpGate, gpEmailOk, googlePayRecurringOk) }, String(apTickNRef.current));
+    } catch { /* never affects checkout */ }
+  };
 
   // Success / error dialogs
   // Success now redirects to /order-confirmation page
@@ -2220,6 +2230,7 @@ const Checkout = () => {
   const handleGooglePay = async () => {
     gpRecurringRef.current = false; // GPAY-AUTOPAY-1008
     const gpWantAutoPay = autoPay && autoPayTerms && googlePayRecurringOk;
+    const gpApAtClick = { ticked: autoPay, stashedTick: autoPayChoiceRef.current?.autoPay === true, gate: gpGate }; // GPAY-AP-LOG-1208
     const gpRun = ++gpRunRef.current; // GPAY-CLICK-1011
     try {
       await loadGpay(); // GPAY-LAZY-1014: shared promise; a tap before pay.js is ready waits here (button stays in its loading state)
@@ -2295,10 +2306,12 @@ const Checkout = () => {
     // GPAY-AUTOPAY-1008: Auto Pay flags ONLY when both ticks are on AND the gates pass again now with the Google billing name and
     // country (A2 one name per phone, A3 US billing) AND neither kill switch is off. Otherwise exactly today's one-time payload.
     let gpRecurring = false;
+    let gpSubmitGate: GpGateLike = null; // GPAY-AP-LOG-1208
     if (gpWantAutoPay) {
       const ba = (billingAddress || {}) as Record<string, unknown>;
       const nameParts = String(ba.name || "").trim().split(/\s+/).filter(Boolean);
       const r = await gpayAutoPayCheck({ phone: normalizePhone(state.phone), email: emailCleanRef.current /* DECLINE-RECOVERY-1014 */, first: nameParts[0] || "", last: nameParts.slice(1).join(" "), country: String(ba.countryCode || ""), stage: "submit" });
+      gpSubmitGate = r; // GPAY-AP-LOG-1208
       const cfg = (checkoutConfigRef.current?.googlePay as Record<string, unknown> | undefined)?.recurringSupported;
       gpRecurring = r.ok === true && r.site !== "off" && cfg !== false && (cfg === true || r.site === "on");
     }
@@ -2311,6 +2324,7 @@ const Checkout = () => {
       setGpayApDropped(null);
     }
     gpRecurringRef.current = gpRecurring;
+    setGpApMeta(gpApDropFor({ recurring: gpRecurring, wantAutoPay: gpWantAutoPay, submit: gpSubmitGate, ...gpApAtClick })); // GPAY-AP-LOG-1208: retry_meta only, not the payload
     console.log("[GooglePay] autopay", gpRecurring);
 
     await fpReady();
@@ -3373,7 +3387,7 @@ const Checkout = () => {
 
                 {/* AUTOPAY-VISIBLE-1013: the Auto Pay box shows for every payment method; ticking it on a non-Auto Pay method switches to one that supports it */}
                 <label className="flex items-start gap-3 cursor-pointer">
-                  <input type="checkbox" checked={autoPay} aria-describedby="co-autopay-offer" onChange={(e) => { if (e.target.checked && !autoPayMethodOk) { apSwitchToCapable(); setAutoPay(true); } else { setAutoPay(e.target.checked); } }} // AUTOPAY-VISIBLE-1013
+                  <input type="checkbox" checked={autoPay} aria-describedby="co-autopay-offer" onChange={(e) => { if (e.target.checked && !autoPayMethodOk) { apTickLog(apTickResult(paymentMethod, googlePayRecurringOk ? "googlepay" : applePayRecurringOk ? "applepay" : "card")); apSwitchToCapable(); setAutoPay(true); } else { if (e.target.checked) apTickLog("stayed"); setAutoPay(e.target.checked); } }} // AUTOPAY-VISIBLE-1013 // GPAY-AP-LOG-1208: + apTickLog
                     className="mt-0.5 h-5 w-5 shrink-0 rounded border-input" style={{ accentColor: brandTxt }} />
                   <span id="co-autopay-offer" data-testid="autopay-offer" className="flex-1 text-sm leading-snug rounded-lg border-2 px-3 py-3 -mt-1 shadow-sm" style={{ borderColor: brandColor, backgroundColor: `color-mix(in srgb, ${brandColor} 7%, transparent)` }}>{/* AUTOPAY-PUSH-1012: more visible, still unticked by default */}
                     <span data-testid="autopay-offer-badge" className="inline-block mb-1 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white" style={{ backgroundColor: brandFillA.bg, color: brandFillA.fg }}>{apCopy.offerBadge}</span>
