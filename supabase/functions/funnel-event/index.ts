@@ -11,6 +11,8 @@ const DECLINE_EVENTS = new Set(["decline_screen_shown", "decline_action"]); // D
 for (const event of DECLINE_EVENTS) EVENTS.add(event); // DECLINE-REJECTED-1018
 const HOME_EVENTS = new Set(["home_badge_exposure"]); // HOME-INSTANT-BADGE-1023
 for (const event of HOME_EVENTS) EVENTS.add(event); // HOME-INSTANT-BADGE-1023
+const AP_TICK_EVENTS = new Set(["autopay_tick"]); // GPAY-AP-LOG-1208 (needs the migration that adds it to checkout_funnel_events_event_check)
+for (const event of AP_TICK_EVENTS) EVENTS.add(event); // GPAY-AP-LOG-1208
 
 function cors(origin: string | null): Record<string, string> {
   const h: Record<string, string> = {
@@ -64,6 +66,11 @@ function clean(o: unknown, host: string | null): Record<string, unknown> | null 
       decline_buttons: typeof r.decline_buttons === "string" && /^[a-z_,]{1,80}$/.test(r.decline_buttons) ? r.decline_buttons : null, // DECLINE-REJECTED-1018
       decline_action: typeof r.decline_action === "string" && /^(applepay|applepay_again|googlepay|paypal|cashapp|bank|another_card|retry_same|klarna|close)$/.test(r.decline_action) ? r.decline_action : null, // DECLINE-REJECTED-1018
     } : {}), // DECLINE-REJECTED-1018
+    ...(AP_TICK_EVENTS.has(event) ? { // GPAY-AP-LOG-1208: stored in existing columns (no new columns): decline_method = method, retry_action = tick result, retry_cause = Google Pay gate state
+      decline_method: typeof r.ap_tick_method === "string" && /^(card|applepay|googlepay|paypal|cashapp|klarna|plaid)$/.test(r.ap_tick_method) ? r.ap_tick_method : null, // GPAY-AP-LOG-1208
+      retry_action: typeof r.ap_tick_result === "string" && /^(stayed|switched_card|switched_applepay|switched_googlepay|pending|unavailable)$/.test(r.ap_tick_result) ? r.ap_tick_result : null, // GPAY-AP-LOG-1208
+      retry_cause: typeof r.ap_tick_gate === "string" && /^(na|no_email|pending|ok|refused|off|timeout)$/.test(r.ap_tick_gate) ? r.ap_tick_gate : null, // GPAY-AP-LOG-1208
+    } : {}), // GPAY-AP-LOG-1208
     ...(HOME_EVENTS.has(event) ? { // HOME-INSTANT-BADGE-1023
       hb_group: r.hb_group === "badge" || r.hb_group === "control" ? r.hb_group : null, // HOME-INSTANT-BADGE-1023
       hb_vid: typeof r.hb_vid === "string" && /^[0-9a-z-]{8,64}$/i.test(r.hb_vid) ? r.hb_vid.toLowerCase() : null, // HOME-INSTANT-BADGE-1023
@@ -111,14 +118,15 @@ Deno.serve(async (req) => {
     const klarnaRows: Record<string, unknown>[] = []; // KLARNA-FUNNEL-1017
     const retryRows: Record<string, unknown>[] = []; // REFUND-RETRY-1018
     const declineRows: Record<string, unknown>[] = []; // DECLINE-REJECTED-1018
+    const tickRows: Record<string, unknown>[] = []; // GPAY-AP-LOG-1208: own batch, so a constraint error can never drop other events
     for (const item of list) {
       const row = clean(item, host);
       if (!row) continue;
       if (!allow(ipHits, ip, 60, 60_000)) break;
       if (row.session_id && !allow(sidHits, String(row.session_id), 40, 600_000)) continue;
-      (DECLINE_EVENTS.has(String(row.event)) ? declineRows : RETRY_EVENTS.has(String(row.event)) ? retryRows : KLARNA_EVENTS.has(String(row.event)) ? klarnaRows : rows).push(row); // KLARNA-FUNNEL-1017 // REFUND-RETRY-1018 // DECLINE-REJECTED-1018
+      (AP_TICK_EVENTS.has(String(row.event)) ? tickRows : DECLINE_EVENTS.has(String(row.event)) ? declineRows : RETRY_EVENTS.has(String(row.event)) ? retryRows : KLARNA_EVENTS.has(String(row.event)) ? klarnaRows : rows).push(row); // KLARNA-FUNNEL-1017 // REFUND-RETRY-1018 // DECLINE-REJECTED-1018
     }
-    if (rows.length === 0 && klarnaRows.length === 0 && retryRows.length === 0 && declineRows.length === 0) return done; // KLARNA-FUNNEL-1017 // REFUND-RETRY-1018 // DECLINE-REJECTED-1018
+    if (rows.length === 0 && klarnaRows.length === 0 && retryRows.length === 0 && declineRows.length === 0 && tickRows.length === 0) return done; // GPAY-AP-LOG-1208: + tickRows // KLARNA-FUNNEL-1017 // REFUND-RETRY-1018 // DECLINE-REJECTED-1018
     const url = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !key) return done;
     const postRows = (batch: Record<string, unknown>[]) => { // KLARNA-FUNNEL-1017: independent requests, including synchronous failures.
@@ -133,12 +141,14 @@ Deno.serve(async (req) => {
     const klarnaWrite = klarnaRows.length ? postRows(klarnaRows) : Promise.resolve(); // KLARNA-FUNNEL-1017
     const retryWrite = retryRows.length ? postRows(retryRows) : Promise.resolve(); // REFUND-RETRY-1018
     const declineWrite = declineRows.length ? postRows(declineRows) : Promise.resolve(); // DECLINE-REJECTED-1018
+    const tickWrite = tickRows.length ? postRows(tickRows) : Promise.resolve(); // GPAY-AP-LOG-1208
     // deno-lint-ignore no-explicit-any
     const rt = (globalThis as any).EdgeRuntime;
     if (rt && typeof rt.waitUntil === "function") rt.waitUntil(write); else await write;
     if (rt && typeof rt.waitUntil === "function") rt.waitUntil(klarnaWrite); else await klarnaWrite; // KLARNA-FUNNEL-1017
     if (rt && typeof rt.waitUntil === "function") rt.waitUntil(retryWrite); else await retryWrite; // REFUND-RETRY-1018
     if (rt && typeof rt.waitUntil === "function") rt.waitUntil(declineWrite); else await declineWrite; // DECLINE-REJECTED-1018
+    if (rt && typeof rt.waitUntil === "function") rt.waitUntil(tickWrite); else await tickWrite; // GPAY-AP-LOG-1208
   } catch { /* never error to client */ }
   return done;
 });
