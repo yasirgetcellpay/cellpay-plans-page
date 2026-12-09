@@ -607,9 +607,10 @@ const GoLander = ({
   const leadBlock = carrierSlug === "topup-at" && !isEs && !metroFirstScreen && !noCallLine; // GO-ATT-LCP-1111B: one static lead block (LCP) — same text, same size
   const attQsLayout = carrierSlug === "topup-at" && !isEs; // ATT-LP-QS-1114: amount before SMS; Auto Pay moves below the form (EN /go/att only). Lead block kept.
   const esApBelow = isEs && (carrierSlug === "topup-at" || carrierSlug === "verizon" || carrierSlug === "ultra-mobile"); // GO-ES-ULTRA-LCP-1115: + ES Ultra // GO-ES-VZ-ATT-LCP-1114-v2: ES AT&T / Verizon: Auto Pay card below the form only (amount stays after SMS, gated on showRange).
+  const h2oEnApBelow = !isEs && carrierSlug === "h2o"; // GO-H2O-FOLD-1205: EN /go/h2o Auto Pay card below the form (layout only; loader logic unchanged)
   // CLS-FIX-1124-v2 (1B): loader placement by layout. Range-below carriers reserve the amount-field height; zero-flow layouts show the loader inside a field/button.
   const hasRangeBelow = !attQsLayout && (carrierSlug === "metropcs" || carrierSlug === "boost" || carrierSlug === "tmobile" || carrierSlug === "verizon" || (isEs && carrierSlug === "topup-at"));
-  const zeroFlowLoader = attQsLayout || (esApBelow && !hasRangeBelow) || (metroFirstScreen && !hasRangeBelow);
+  const zeroFlowLoader = attQsLayout || (esApBelow && !hasRangeBelow) || (metroFirstScreen && !hasRangeBelow) || h2oEnApBelow;
   const boostLead = carrierSlug === "boost" && !isEs && !metroFirstScreen && !!noCallLine; // GO-BOOST-LCP-1112: one static lead block (LCP) — same words, bold line kept
   const esH2oLead = isEs && carrierSlug === "h2o" && !noCallLine; // ES-GO-MERGED-LEAD-1117: one static lead block (LCP) for ES H2O, same markup as the shell
   const cricketLead = carrierSlug === "topup-crc" && !isEs && !metroFirstScreen && !noCallLine; // GO-CRICKET-LCP-1118: one static lead block (LCP) for EN Cricket, same markup as the shell
@@ -767,7 +768,7 @@ const GoLander = ({
       </section>
 
       {/* SPEED-LANDER-LCP2: Autopay benefit after H1 (default). ATT-LP-QS-1114 EN /go/att moves this card below the form so phone+amount clear the fold and the sticky pay bar. Checkbox stays unchecked. */}
-      {!attQsLayout && !esApBelow && autoPayCard}{/* GO-ES-VZ-ATT-LCP-1114-v2 */}
+      {!attQsLayout && !esApBelow && !h2oEnApBelow && autoPayCard}{/* GO-ES-VZ-ATT-LCP-1114-v2 */}
 
 
       {loading && skeletonRange ? (
@@ -873,7 +874,7 @@ const GoLander = ({
                   className="w-full h-10 sm:h-12 pl-10 sm:pl-11 pr-4 rounded-lg border border-input bg-background text-sm sm:text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent text-center"
                   style={{ "--tw-ring-color": bc } as React.CSSProperties}
                 />
-                {loading && esApBelow && !hasRangeBelow && <Loader2 className="h-6 w-6 animate-spin text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />}{/* CLS-FIX-1124-v2 */}
+                {loading && (esApBelow || h2oEnApBelow) && !hasRangeBelow && <Loader2 className="h-6 w-6 animate-spin text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />}{/* CLS-FIX-1124-v2 */}
               </div>
               </>}{/* // METRO-FIRSTSCREEN-1023b */}
               {lineNote && <p className="text-[10px] sm:text-xs text-muted-foreground mb-2 -mt-2">{lineNote}</p>}
@@ -1024,7 +1025,7 @@ const GoLander = ({
             </div>
           </div>
 
-          {(attQsLayout || esApBelow) && autoPayCard /* ATT-LP-QS-1114 GO-ES-VZ-ATT-LCP-1114-v2 */}
+          {(attQsLayout || esApBelow || h2oEnApBelow) && autoPayCard /* ATT-LP-QS-1114 GO-ES-VZ-ATT-LCP-1114-v2 */}
 
           {loading ? <div className="flex justify-center items-start py-16 flex-1 min-h-screen" aria-busy="true" /> : (<>{/* // GO-SPEED-HYDRATION-1110 */}
           {carrierSlug === "ultra-mobile" && <div className="w-full max-w-[420px] mx-auto px-4 pb-4"><UltraSmartNotice smart={ultraSmart} lang={lang} onContinue={() => { if (ultraSmart.usual) void handlePlanPayNow({ price: `$${ultraSmart.usual.amount}`, highlight: ultraSmart.usual.name || "" }); }} /></div>}{/* // ULTRA-SMART-PREVENT-1024 */}
