@@ -176,6 +176,13 @@
       "when": 1794242634464,
       "tag": "0024_stolen_card_defenses_1109",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796774899190,
+      "tag": "0025_autopay_tick_event",
+      "breakpoints": true
     }
   ]
 }
