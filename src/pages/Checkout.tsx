@@ -70,7 +70,6 @@ import { setUltraMdnActive } from "@/services/apiWrapper"; // ULTRA-MDN-1029
 import { readCheckoutCtx, writeCheckoutCtx, clearCheckoutCtx, resolveCheckoutFromUrl, carrierPageTarget, cashAppReturnTarget, stripResumeParams, readCheckoutMethod, writeCheckoutMethod } from "@/lib/checkoutResume";
 import { trackFunnel, resetFunnel, funnelFired } from "@/lib/funnelEvents"; // CHECKOUT-FUNNEL
 import { gpGateState, apTickResult, gpApDropFor, setGpApMeta, type ApTickResult, type GpGateLike } from "@/lib/gpayApLog"; // GPAY-AP-LOG-1208
-import { GP_AP_COPY, GP_PENDING_MAX_MS, gpStayTick, gpStayResolve, gpEmailUsable } from "@/lib/gpayApStay"; // GPAY-AP-STAY-1208
 import { readDeclineAb, writeFunds, patchFunds, clearFunds, setKlarnaSrc, readKlarnaSrc, clearKlarnaSrc, type KlarnaSrc } from "@/lib/declineRecovery"; // KLARNA-FUNNEL-1017
 import { merchCfgOfferFor, MERCHCFG_COPY } from "@/lib/declineRecovery"; // AUTOPAY-MERCHCFG-1101
 import type { KlarnaFunnelEvent, FunnelData } from "@/lib/funnelEvents"; // KLARNA-FUNNEL-1017
@@ -519,10 +518,6 @@ const Checkout = () => {
   useEffect(() => { try { sessionStorage.setItem("cp_mkt_consent_v1", "1"); } catch { /* ignore */ } }, []); // CONSENT-EVERY-ATTEMPT-1016: the consent line is shown on this page, so attempts from here carry consent
   const checkoutConfigRef = useRef<Record<string, unknown> | null>(null); // APAP-1007: mirror of checkoutConfig (state is declared below)
   const [gpGate, setGpGate] = useState<GpGateLike>(null); // GPAY-AUTOPAY-1008: gpay_autopay_check answer (offer stage) // GPAY-AP-LOG-1208: + to (timed out)
-  const [gpApPending, setGpApPending] = useState(false); // GPAY-AP-STAY-1208: visible pending Auto Pay tick while gpay_autopay_check answers
-  const [gpApUnavail, setGpApUnavail] = useState(false); // GPAY-AP-STAY-1208: "Auto Pay isn't available with Google Pay for this payment" note
-  const [gpEmailCommitted, setGpEmailCommitted] = useState(""); // GPAY-AP-STAY-1208: email the check runs with (blur, not every keystroke)
-  const [gpApHold, setGpApHold] = useState(false); // GPAY-AP-STAY-1208 rev2: keep the Auto Pay terms area in place from a pending tick until the next tap (no late layout shift)
   const [gpayApDropped, setGpayApDropped] = useState<string | null>(null); // SPEC-GPAY-AP-SURFACE-1029
   const gpRecurringRef = useRef(false); // GPAY-AUTOPAY-1008: true only when THIS Google Pay order sent the Auto Pay flags
   const [, setApConfigTick] = useState(0);
@@ -917,43 +912,13 @@ const Checkout = () => {
   const gpPhone = state ? normalizePhone(String(state.phone || "")) : "";
   const gpEmail = cleanEmail(email); // DECLINE-RECOVERY-1014
   const gpEmailOk = gpEmail.length > 0 && gpEmail.includes("@") && gpEmail.includes(".");
-  useEffect(() => { // GPAY-AP-STAY-1208: Google Pay selected with a valid email already typed = commit it so the check can start
-    if (paymentMethod === "googlepay" && gpEmailOk) setGpEmailCommitted(gpEmail);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paymentMethod]);
-  useEffect(() => { // GPAY-AP-STAY-1208: offer check on the committed email (email blur / pending tick), no longer on every keystroke
+  useEffect(() => {
     setGpGate(null);
-    if (paymentMethod !== "googlepay" || gpPhone.length !== 10 || !gpEmailUsable(gpEmailCommitted)) return;
+    if (paymentMethod !== "googlepay" || gpPhone.length !== 10 || !gpEmailOk) return;
     let cancelled = false;
-    void gpayAutoPayCheck({ phone: gpPhone, email: gpEmailCommitted, stage: "offer" }).then((r) => { if (!cancelled) setGpGate(r); });
-    return () => { cancelled = true; };
-  }, [paymentMethod, gpPhone, gpEmailCommitted, gpayAutoPayCheck]);
-  useEffect(() => { // GPAY-AP-STAY-1208: pending tick -> Auto Pay tick when the check passes; cleared (note shown, stay on Google Pay) otherwise
-    const res = gpStayResolve({ pending: gpApPending, method: paymentMethod, gate: gpGate, recurringOk: googlePayRecurringOk });
-    if (res === "wait") return;
-    setGpApPending(false);
-    if (res === "promote") { setAutoPay(true); setGpApUnavail(false); setGpApHold(false); } else if (res === "unavailable") setGpApUnavail(true);
-    if (res === "promote" || res === "unavailable") apTickLog(res === "promote" ? "stayed" : "unavailable"); // GPAY-AP-STAY-1208 rev2: how the pending tick ended (gate word ok / refused / off / timeout)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gpApPending, paymentMethod, gpGate, googlePayRecurringOk]);
-  const gpEmailCommittedOk = gpEmailUsable(gpEmailCommitted);
-  useEffect(() => { // GPAY-AP-STAY-1208: short fallback so a pending tick can never block paying for long
-    if (!gpApPending || !gpEmailCommittedOk) return;
-    const t = setTimeout(() => { setGpApPending(false); setGpApUnavail(true); apTickLog("unavailable"); /* GPAY-AP-STAY-1208 rev2: fallback end, gate word "pending" */ }, GP_PENDING_MAX_MS);
-    return () => clearTimeout(t);
-  }, [gpApPending, gpEmailCommittedOk]);
-  useEffect(() => { if (paymentMethod !== "googlepay" || googlePayRecurringOk) setGpApUnavail(false); }, [paymentMethod, googlePayRecurringOk]); // GPAY-AP-STAY-1208
-  const gpApCopy = GP_AP_COPY[lang === "es" ? "es" : "en"]; // GPAY-AP-STAY-1208
-  const gpSlotOn = paymentMethod === "googlepay" && googlePayRecurringCfg !== false; // GPAY-AP-STAY-1208 rev2: Google Pay Auto Pay layout slots are reserved
-  const gpApTermsHold = gpSlotOn && (gpApPending || gpApHold) && !(autoPayMethodOk && autoPay); // GPAY-AP-STAY-1208 rev2: terms area shown (disabled) while pending, kept until the next tap
-  const gpApTermsHidden = gpApTermsHold && !gpApPending; // GPAY-AP-STAY-1208 rev2: after refuse / timeout / untick the kept area is invisible, same height
-  useEffect(() => { if (!gpSlotOn) setGpApHold(false); }, [gpSlotOn]); // GPAY-AP-STAY-1208 rev2
-  useEffect(() => { // GPAY-AP-STAY-1208 rev2: release the kept terms area on the customer's next tap or key, so that shift is input-driven, never late
-    if (!gpApHold || gpApPending) return;
-    const rel = () => setGpApHold(false);
-    document.addEventListener("click", rel); document.addEventListener("keydown", rel);
-    return () => { document.removeEventListener("click", rel); document.removeEventListener("keydown", rel); };
-  }, [gpApHold, gpApPending]);
+    const t = setTimeout(() => { void gpayAutoPayCheck({ phone: gpPhone, email: gpEmail, stage: "offer" }).then((r) => { if (!cancelled) setGpGate(r); }); }, 600);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [paymentMethod, gpPhone, gpEmail, gpEmailOk, gpayAutoPayCheck]);
   const [paypalReady, setPaypalReady] = useState(false);
   const paypalContainerRef = useRef<HTMLDivElement>(null);
   const paypalButtonsRef = useRef<{ close: () => void } | null>(null);
@@ -965,25 +930,6 @@ const Checkout = () => {
       if (apTickNRef.current > 10) return;
       trackFunnel("autopay_tick", { ...funnelDataRef.current, ap_tick_method: paymentMethod, ap_tick_result: result, ap_tick_gate: gpGateState(paymentMethod, gpGate, gpEmailOk, googlePayRecurringOk) }, String(apTickNRef.current));
     } catch { /* never affects checkout */ }
-  };
-  // GPAY-AP-STAY-1208: Auto Pay box tap. Card, Apple Pay and every other method keep today's code exactly (the "legacy" branch).
-  const onAutoPayTick = (checked: boolean) => {
-    const a = gpStayTick({ checked, method: paymentMethod, cfg: googlePayRecurringCfg, recurringOk: googlePayRecurringOk, gate: gpGate, pending: gpApPending });
-    if (a.kind === "legacy") {
-      if (checked && !autoPayMethodOk) { apTickLog(apTickResult(paymentMethod, googlePayRecurringOk ? "googlepay" : applePayRecurringOk ? "applepay" : "card")); apSwitchToCapable(); setAutoPay(true); } else { if (checked) apTickLog("stayed"); setAutoPay(checked); }
-    } else if (a.kind === "set") {
-      if (a.value) apTickLog("stayed");
-      setAutoPay(a.value); setGpApUnavail(false); if (a.value) setGpApHold(false); // GPAY-AP-STAY-1208 rev2
-    } else if (a.kind === "pending") {
-      apTickLog("pending");
-      setGpApUnavail(false); setGpApPending(true); setGpApHold(true); // GPAY-AP-STAY-1208 rev2
-      if (gpEmailOk && gpEmail !== gpEmailCommitted) setGpEmailCommitted(gpEmail);
-    } else if (a.kind === "unavailable") {
-      apTickLog("unavailable");
-      setGpApUnavail(true);
-    } else {
-      setGpApPending(false);
-    }
   };
 
   // Success / error dialogs
@@ -1931,7 +1877,7 @@ const Checkout = () => {
   }
 
   const canSubmit = !ultraBarcodeMissing && agreedTerms && !submitting && !confirmingPay && // ULTRA-BPATH-FIX-1029
-     isEmailValid && methodValid && (!autoPay || autoPayTerms) && !gpApPending /* GPAY-AP-STAY-1208: Fraud A2 */ && !ultraSmart.paused && !(ultraSmart.noHistory && !ultraSmart.acknowledged); // ULTRA-SMART-PREVENT-1024
+     isEmailValid && methodValid && (!autoPay || autoPayTerms) && !ultraSmart.paused && !(ultraSmart.noHistory && !ultraSmart.acknowledged); // ULTRA-SMART-PREVENT-1024
 
   // A11Y-WCAG-1201-D2 B1: inline errors, DISPLAY ONLY (canSubmit / validateBeforeSubmit / handlePlaceOrder unchanged). Shown after a field is left or after a
   // PLACE ORDER attempt; focus moves only on an attempt. Wording reuses existing strings (tr.invalidEmail, nameDigitsMsg, the "Please fill in: " + field label
@@ -1956,7 +1902,7 @@ const Checkout = () => {
   const coNameBad = (f: string) => coCardForm && nameDigitsBad && (f === "first" || f === "last");
   const coTermsBad = paymentMethod !== "paypal" && (!agreedTerms || (autoPay && !autoPayTerms));
   const coFirstBad = coOrder.find((f) => !!coErr[f] || coNameBad(f)) || (coTermsBad ? (agreedTerms && autoPay && !autoPayTerms ? "autopayterms" : "terms") : null); // A11Y-WCAG-1201-D3: only Auto Pay terms missing -> focus that box
-  const coReason = !canSubmit && !submitting && !confirmingPay && coFirstBad ? (coFirstBad === "terms" || coFirstBad === "autopayterms" ? (lang === "es" ? "Acepte los términos para continuar" : "Please accept the terms to continue") : (coErr[coFirstBad] || nameDigitsMsg)) : (!canSubmit && !submitting && !confirmingPay && gpApPending ? gpApCopy.pending : null); // GPAY-AP-STAY-1208: + pending reason
+  const coReason = !canSubmit && !submitting && !confirmingPay && coFirstBad ? (coFirstBad === "terms" || coFirstBad === "autopayterms" ? (lang === "es" ? "Acepte los términos para continuar" : "Please accept the terms to continue") : (coErr[coFirstBad] || nameDigitsMsg)) : null;
   const coReasonId = coReason && paymentMethod !== "paypal" ? "co-place-reason" : undefined;
   const coTouch = (f: string) => setCoTouched((t) => (t[f] ? t : { ...t, [f]: true }));
   const coA = (f: string) => { const ids = [coShow(f) ? `co-err-${f}` : "", coNameBad(f) ? "co-err-name" : ""].filter(Boolean).join(" "); return { id: `co-f-${f}`, "aria-invalid": coShow(f) || coNameBad(f) || undefined, "aria-describedby": ids || undefined }; };
@@ -2282,7 +2228,6 @@ const Checkout = () => {
 
   // ─── Google Pay ───
   const handleGooglePay = async () => {
-    if (gpApPending) return; // GPAY-AP-STAY-1208 rev2 (Fraud change 2): second guard, never a one-time Google Pay charge under a pending Auto Pay tick
     gpRecurringRef.current = false; // GPAY-AUTOPAY-1008
     const gpWantAutoPay = autoPay && autoPayTerms && googlePayRecurringOk;
     const gpApAtClick = { ticked: autoPay, stashedTick: autoPayChoiceRef.current?.autoPay === true, gate: gpGate }; // GPAY-AP-LOG-1208
@@ -3085,7 +3030,7 @@ const Checkout = () => {
           <div className="bg-card rounded-xl border border-border p-5">
             <h2 className="font-bold text-foreground mb-3 text-sm">{tr.contactInformation}</h2>
             <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
-            <input type="email" autoComplete="email" placeholder={tr.emailPlaceholder} aria-label={tr.emailPlaceholder} {...coA("email")} value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => { setEmail(cleanEmail(email)); coTouch("email"); setGpEmailCommitted(cleanEmail(email)); /* GPAY-AP-STAY-1208 */ }} /* DECLINE-RECOVERY-1014 */
+            <input type="email" autoComplete="email" placeholder={tr.emailPlaceholder} aria-label={tr.emailPlaceholder} {...coA("email")} value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => { setEmail(cleanEmail(email)); coTouch("email"); }} /* DECLINE-RECOVERY-1014 */
               className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
               style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
             {coL("email", tr.emailPlaceholder)}
@@ -3442,22 +3387,16 @@ const Checkout = () => {
 
                 {/* AUTOPAY-VISIBLE-1013: the Auto Pay box shows for every payment method; ticking it on a non-Auto Pay method switches to one that supports it */}
                 <label className="flex items-start gap-3 cursor-pointer">
-                  <input type="checkbox" checked={autoPay || gpApPending} aria-describedby="co-autopay-offer" onChange={(e) => onAutoPayTick(e.target.checked)} // AUTOPAY-VISIBLE-1013 // GPAY-AP-LOG-1208 // GPAY-AP-STAY-1208: onAutoPayTick (legacy branch = previous code)
+                  <input type="checkbox" checked={autoPay} aria-describedby="co-autopay-offer" onChange={(e) => { if (e.target.checked && !autoPayMethodOk) { apTickLog(apTickResult(paymentMethod, googlePayRecurringOk ? "googlepay" : applePayRecurringOk ? "applepay" : "card")); apSwitchToCapable(); setAutoPay(true); } else { if (e.target.checked) apTickLog("stayed"); setAutoPay(e.target.checked); } }} // AUTOPAY-VISIBLE-1013 // GPAY-AP-LOG-1208: + apTickLog
                     className="mt-0.5 h-5 w-5 shrink-0 rounded border-input" style={{ accentColor: brandTxt }} />
                   <span id="co-autopay-offer" data-testid="autopay-offer" className="flex-1 text-sm leading-snug rounded-lg border-2 px-3 py-3 -mt-1 shadow-sm" style={{ borderColor: brandColor, backgroundColor: `color-mix(in srgb, ${brandColor} 7%, transparent)` }}>{/* AUTOPAY-PUSH-1012: more visible, still unticked by default */}
                     <span data-testid="autopay-offer-badge" className="inline-block mb-1 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white" style={{ backgroundColor: brandFillA.bg, color: brandFillA.fg }}>{apCopy.offerBadge}</span>
                     <span className="block text-base font-extrabold text-foreground">{apCopy.offerTitle}</span>
                     <span className="block text-muted-foreground mt-0.5">{apCopy.offerBenefit}</span>
                     <span data-testid="autopay-offer-how" className="block text-muted-foreground mt-1">{apCopy.offerHow}</span>
-                    {!autoPayMethodOk && !(paymentMethod === "googlepay" && googlePayRecurringCfg !== false) && (
+                    {!autoPayMethodOk && (
                       <span className="block text-xs text-muted-foreground mt-1">{lang === "es" ? "El pago automático funciona con tarjeta, Apple Pay o Google Pay." : "Auto Pay works with card, Apple Pay or Google Pay."}</span>
-                    )}{/* AUTOPAY-VISIBLE-1013 */}{/* GPAY-AP-STAY-1208: hidden while Google Pay is selected */}
-                    {gpSlotOn && (
-                      <span data-testid="autopay-gpay-status" role="status" aria-live="polite" className="block text-xs mt-1" style={{ minHeight: "3rem" }}>{/* GPAY-AP-STAY-1208 rev2: one fixed-height slot (3 lines, longest copy = ES note at 360 px) */}
-                        {gpApPending ? <span data-testid="autopay-gpay-pending" className="block font-semibold" style={{ color: brandTxt }}>{gpApCopy.pending}</span>
-                          : gpApUnavail ? <span data-testid="autopay-gpay-unavailable" className="block text-foreground">{gpApCopy.unavailable}</span> : null}
-                      </span>
-                    )}{/* GPAY-AP-STAY-1208 */}
+                    )}{/* AUTOPAY-VISIBLE-1013 */}
                     {apEsOffer && (
                       <span data-testid="autopay-es-offer" lang="es" className="block mt-2 pt-2 border-t border-border">{/* ES-BROWSER-AP-OFFER-1201 */}
                         <span data-testid="autopay-es-offer-title" className="block text-base font-extrabold text-foreground">{apCopyEs.offerTitle}</span>{/* ES-BROWSER-AP-OFFER-1201 */}
@@ -3469,12 +3408,12 @@ const Checkout = () => {
                   </span>
                 </label>
 
-            {(autoPayMethodOk || gpApTermsHold) && ( // GPAY-AP-STAY-1208 rev2: + kept terms area
+            {autoPayMethodOk && (
               <>
 
 
-                {(autoPay || gpApTermsHold) && ( // GPAY-AP-STAY-1208 rev2
-                  <div className="rounded-lg bg-muted/40 p-4 space-y-3" style={gpApTermsHidden ? { visibility: "hidden" } : undefined} aria-hidden={gpApTermsHidden || undefined}>{/* GPAY-AP-STAY-1208 rev2 */}
+                {autoPay && (
+                  <div className="rounded-lg bg-muted/40 p-4 space-y-3">
                     <div id="co-autopay-disclosure" data-testid="autopay-disclosure" className="space-y-2">
                       <p className="text-sm text-foreground leading-relaxed">
                         {!AP_CYCLE_CONFIRMED ? apCopy.chargeInterim : (() => {
@@ -3496,7 +3435,7 @@ const Checkout = () => {
 
 
                     <label className="flex items-start gap-3 cursor-pointer">
-                      <input type="checkbox" id="co-f-autopayterms" checked={autoPayTerms} onChange={(e) => setAutoPayTerms(e.target.checked)} aria-describedby="co-autopay-disclosure" disabled={gpApTermsHold || undefined} // GPAY-AP-STAY-1208 rev2: until the Google Pay check passes
+                      <input type="checkbox" id="co-f-autopayterms" checked={autoPayTerms} onChange={(e) => setAutoPayTerms(e.target.checked)} aria-describedby="co-autopay-disclosure"
                         className="mt-0.5 h-5 w-5 shrink-0 rounded border-input" style={{ accentColor: brandTxt }} />
                       <span data-testid="autopay-consent" className="text-sm font-bold text-foreground">{AP_CYCLE_CONFIRMED ? apCopy.consentConfirmed : apCopy.consent}</span>
                     </label>
@@ -3596,10 +3535,10 @@ const Checkout = () => {
                 {submitting ? tr.processing : tr.placeOrder}
               </button>
             )}
-            {paymentMethod !== "paypal" && (gpSlotOn ? <div data-testid="co-place-reason-slot" style={{ minHeight: "2rem" }}><p id="co-place-reason" className={coTried && coReason ? "text-xs text-destructive text-center" : "sr-only"}>{coReason || ""}</p></div> : <p id="co-place-reason" className={coTried && coReason ? "text-xs text-destructive text-center" : "sr-only"}>{coReason || ""}</p>)}{/* GPAY-AP-STAY-1208 rev2: 2-line slot on Google Pay (ES pending reason wraps at 360 px) */}{/* A11Y-WCAG-1201-D2 B1: reason for a not-ready PLACE ORDER (sr-only until an attempt; below the button, so the button does not move) */}
+            {paymentMethod !== "paypal" && <p id="co-place-reason" className={coTried && coReason ? "text-xs text-destructive text-center" : "sr-only"}>{coReason || ""}</p>}{/* A11Y-WCAG-1201-D2 B1: reason for a not-ready PLACE ORDER (sr-only until an attempt; below the button, so the button does not move) */}
 
-            {((autoPayMethodOk && autoPay) || gpApTermsHold) && !autoPayTerms && ( // GPAY-AP-STAY-1208 rev2: kept (invisible) with the terms area
-              <p data-testid="autopay-place-hint" role="status" aria-live="polite" className="text-sm font-semibold text-center" aria-hidden={gpApTermsHold || undefined} style={{ color: brandTxt, ...(gpApTermsHold ? { visibility: "hidden" as const } : {}) }}>
+            {autoPayMethodOk && autoPay && !autoPayTerms && (
+              <p data-testid="autopay-place-hint" role="status" aria-live="polite" className="text-sm font-semibold text-center" style={{ color: brandTxt }}>
                 {apCopy.placeHint}
               </p>
             )}
