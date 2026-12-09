@@ -157,6 +157,9 @@ function retryMetaFrom(v: unknown): Record<string, unknown> {
     if (r.klarna_src === "decline_nsf" || r.klarna_src === "decline_other" || r.klarna_src === "method_list") out.klarna_src = r.klarna_src; // KLARNA-FUNNEL-1017
     if (r.retry_src === "refund_retry") { out.retry_src = "refund_retry"; if (typeof r.retry_from_carrier === "string" && /^[a-z0-9-]{1,30}$/.test(r.retry_from_carrier)) out.retry_from_carrier = r.retry_from_carrier; if (typeof r.retry_action === "string" && /^(to_carrier|amount|number|try_again|other_carrier)$/.test(r.retry_action)) out.retry_action = r.retry_action; if (typeof r.retry_cause === "string" && /^(tmo_plan_mismatch|simple_not_found|metro_invalid_number|boost_blank)$/.test(r.retry_cause)) out.retry_cause = r.retry_cause; } // REFUND-RETRY-1018
     if (r.retry_src === "refund_retry" && r.retry_stage === "late") out.retry_stage = "late"; // REFUND-RETRY-LATE-1018
+    // GPAY-AP-LOG-1208 (CLDD-61 step 1): Google Pay Auto Pay on/off and why it was not set up. Words only; never sent to CellPay.
+    if (r.gp_autopay === "on" || r.gp_autopay === "off") out.gp_autopay = r.gp_autopay;
+    if (typeof r.gp_ap_drop === "string" && /^(not_ticked|offer_not_ready|offer_refused|submit_refused|submit_timeout)$/.test(r.gp_ap_drop)) out.gp_ap_drop = r.gp_ap_drop;
     return out;
   } catch {
     return {};
@@ -3234,9 +3237,11 @@ serve(async (req) => {
     // [GPAY-AP-SERVER-1008] Google Pay Auto Pay server gate (helpers above blocklistCheck). Runs before every other guard, so a
     // refused request is still stripped and logged. Never refuses the payment: a failed, erroring or slow gate only removes the
     // Auto Pay keys (the body sent to CellPay is rebuilt from the stripped payload), and the order goes on as one-time.
+    let gpApServerDrop: string | null = null; // GPAY-AP-LOG-1208: server gate removed the Auto Pay keys (logged on this row; never sent to CellPay)
     if (shouldLogTransaction && gpApIsGooglePay(payloadRecord, paymentMethod) && gpApWants(payloadRecord)) {
       const gp = await gpApServerGate(payloadRecord);
       if (!gp.ok) {
+        gpApServerDrop = gp.gate === "timeout" ? "server_timeout" : "server_refused"; // GPAY-AP-LOG-1208
         gpApStrip(payloadRecord);
         if (fetchOptions.body !== undefined) fetchOptions.body = JSON.stringify(payload);
         if (!gp.logged) gpApEvent(`gpay_ap:server:refuse:${gp.gate}`, guardOrigin);
@@ -3457,7 +3462,7 @@ serve(async (req) => {
       if (health?.allowed === false) return new Response(JSON.stringify({ success: false, blocked: true, code: "ULTRA_PAUSED", message: body.lang === "es" ? "Las recargas de Ultra no están disponibles temporalmente. Volverán pronto. Inténtelo de nuevo en unos 20 minutos." : "Ultra refills are temporarily unavailable — back shortly. Please try again in about 20 minutes." }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }); // ULTRA-SMART-PREVENT-1024
     } // ULTRA-SMART-PREVENT-1024
     const createP: Promise<string | null> = shouldLogTransaction
-      ? createTransactionLog(payloadRecord, callerHost, logUa.ua, { ...arbLogMeta(payloadRecord, bearerToken, body.lang), ...visitSourceMeta(body.visit_source), ...retryMetaFrom(body.retry_meta), ...(isPayPalTx ? { paypal_order_id: ppTxOrderId, paypal_step: "transaction" } : {}), ...namesSentMeta(payloadRecord) /* ACCENT-FOLD-1015C */, ...ultraMdnMeta(payloadRecord, ultraPtSite), uiLang: body.uiLang === "es" ? "es" : "en", ua_src: logUa.src }, clickIdsFrom(body.click_ids), // PREP-META-1029 // POSTPAY-SMS-34332-1030 // UA-BLANK-FIX-1130
+      ? createTransactionLog(payloadRecord, callerHost, logUa.ua, { ...arbLogMeta(payloadRecord, bearerToken, body.lang), ...visitSourceMeta(body.visit_source), ...retryMetaFrom(body.retry_meta), ...(gpApServerDrop ? { gp_autopay: "off", gp_ap_drop: gpApServerDrop } : {}), ...(isPayPalTx ? { paypal_order_id: ppTxOrderId, paypal_step: "transaction" } : {}), ...namesSentMeta(payloadRecord) /* ACCENT-FOLD-1015C */, ...ultraMdnMeta(payloadRecord, ultraPtSite), uiLang: body.uiLang === "es" ? "es" : "en", ua_src: logUa.src }, clickIdsFrom(body.click_ids), // PREP-META-1029 // POSTPAY-SMS-34332-1030 // UA-BLANK-FIX-1130
           mf ? await mfLogMeta(mf, null) : {}, 20000)
       : Promise.resolve(null); // DB-OUTAGE-TRACK-1017
     if (cardDerived && mf) mf.cardFpSrc = null; // CLDD59-P6: fingerprint source already hashed into the log row; drop it
