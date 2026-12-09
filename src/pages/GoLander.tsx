@@ -715,7 +715,7 @@ const GoLander = ({
       <section style={bcFillStyle} className="text-primary-foreground">{/* A11Y-WCAG-1201-D4 */}
         <div className="max-w-7xl mx-auto px-5 py-3 sm:py-4 text-center">
           <h1 className="text-lg sm:text-xl md:text-2xl font-extrabold leading-snug">{lpx?.h1 ?? h1}</h1>
-          {leadBlock && <p className="text-xs sm:text-sm mt-1 font-semibold">{"AT&T Prepaid pay bill for any plan here."}</p>}{/* GO-ATT-PLAN-LINE-1119: EN /go/att only, between H1 and hero p */}{/* A11Y-WCAG-1201-D4 */}
+          {leadBlock && <p className="text-xs sm:text-sm mt-1 font-semibold">{"AT&T Prepaid pay bill or recharge for any plan here."}</p>}{/* GO-ATT-PLAN-LINE-1119: EN /go/att only, between H1 and hero p */}{/* A11Y-WCAG-1201-D4 */}
           {(leadBlock || cricketLead) ? ( // GO-ATT-LCP-1111B // GO-CRICKET-LCP-1118
             <p className="text-xs sm:text-sm mt-1" style={{ paddingBottom: "0.5rem" }}>{/* GO-ATT-LCP-1111B */}{/* A11Y-WCAG-1201-D4 */}
               {tagline}
