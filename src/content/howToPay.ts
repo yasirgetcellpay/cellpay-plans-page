@@ -200,6 +200,7 @@ export const HOW_TO_PAY_PAGES: HtpPage[] = [
     autoPayA: "If CellPay Auto Pay is offered at checkout, you can turn it on there; it's never pre-checked. You can cancel it anytime with 'Unsubscribe From Autopay' on cellpay.us/faq. Payments already made can't be refunded.",
     autoPayBody: "If CellPay Auto Pay is offered at checkout, you can turn it on there; it's never pre-checked. You can cancel it anytime with 'Unsubscribe From Autopay' on cellpay.us/faq.",
     related: [["/how-to-pay/att-prepaid", "How to pay AT&T Prepaid"], ["/how-to-pay/simple-mobile", "How to pay Simple Mobile"], ["/how-to-pay/t-mobile-prepaid", "How to pay T-Mobile Prepaid"], ["/how-to-pay/verizon-prepaid", "How to pay Verizon Prepaid"], ["/straight-talk.html", "Straight Talk refill"], ["/total-wireless", "Total Wireless bill pay"], ["/how-to-use", "How to use CellPay"], ["/faq", "FAQ"], ["/returns-policy", "Returns & Refunds Policy"], ["/privacy-policy", "Privacy Policy"], ["/terms-and-conditions", "Terms & Conditions"], ["/about-us", "About CellPay"], ["/contact-us", "Contact us"], ["/accessibility", "Accessibility"], ["/sms-terms", "SMS Terms"], ["/digital-millennium-copyright-act-dmca-compliance.html", "DMCA Compliance"]], // SELECTIVE-REFILL-P2-1105
+    updatedIso: "2026-12-09", updatedText: "Last updated: December 9, 2026", // HOWTO-ST-REFRESH-1207
   }),
   es({
     key: "straight-talk", name: "Straight Talk", slug: "straight-talk", checkout: "/es/straight-talk.html",
