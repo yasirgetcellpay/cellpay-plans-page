@@ -3266,23 +3266,23 @@ const Checkout = () => {
                 {coE("zip")}
                 </div>
               </div>
-              <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
-              <input type="text" inputMode="numeric" autoComplete="cc-number" placeholder={tr.cardNumber} aria-label={tr.cardNumber} {...coA("card")} onBlur={() => coTouch("card")} value={cardNumber} onChange={(e) => setCardNumber(formatCardNumber(e.target.value))} maxLength={19}
+              <div className="relative rr-block" data-lovable-block="" data-lov-no-capture="">{/* A11Y-WCAG-1201-D2 B1/B2 */}{/* ANALYTICS-IGNORE-1209: card block out of Lovable analytics/replay */}
+              <input type="text" inputMode="numeric" autoComplete="cc-number" data-lovable-ignore="" placeholder={tr.cardNumber} aria-label={tr.cardNumber} {...coA("card")} onBlur={() => coTouch("card")} value={cardNumber} onChange={(e) => setCardNumber(formatCardNumber(e.target.value))} maxLength={19}
                 className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                 style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
               {coL("card", tr.cardNumber)}
               {coE("card")}
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 rr-block" data-lovable-block="" data-lov-no-capture="">
                 <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
-                <input type="text" inputMode="numeric" autoComplete="cc-exp" placeholder={tr.expiry} aria-label={tr.expiry} {...coA("exp")} onBlur={() => coTouch("exp")} value={cardExpiry} onChange={(e) => setCardExpiry(formatExpiry(e.target.value))} maxLength={5}
+                <input type="text" inputMode="numeric" autoComplete="cc-exp" data-lovable-ignore="" placeholder={tr.expiry} aria-label={tr.expiry} {...coA("exp")} onBlur={() => coTouch("exp")} value={cardExpiry} onChange={(e) => setCardExpiry(formatExpiry(e.target.value))} maxLength={5}
                   className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                   style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
                 {coL("exp", tr.expiry)}
                 {coE("exp")}
                 </div>
                 <div className="relative">{/* A11Y-WCAG-1201-D2 B1/B2 */}
-                <input type="text" inputMode="numeric" autoComplete="cc-csc" placeholder={tr.cvv} aria-label={tr.cvv} {...coA("cvv")} onBlur={() => coTouch("cvv")} value={cardCvv} onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, "").slice(0, 4))} maxLength={4}
+                <input type="text" inputMode="numeric" autoComplete="cc-csc" data-lovable-ignore="" placeholder={tr.cvv} aria-label={tr.cvv} {...coA("cvv")} onBlur={() => coTouch("cvv")} value={cardCvv} onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, "").slice(0, 4))} maxLength={4}
                   className="peer w-full h-11 px-4 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent"
                   style={{ "--tw-ring-color": brandTxt } as React.CSSProperties} />
                 {coL("cvv", tr.cvv)}
