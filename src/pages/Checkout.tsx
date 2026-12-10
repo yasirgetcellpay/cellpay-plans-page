@@ -607,7 +607,7 @@ const Checkout = () => {
   useEffect(() => {
     if (!apTicksRestoredRef.current || !apTicksOrder) return;
     try {
-      if (paymentMethod === "card" && (autoPay || autoPayTerms || agreedTerms)) {
+      if ((paymentMethod === "card" || paymentMethod === "applepay") && (autoPay || autoPayTerms || agreedTerms)) { // AP-ATTACH-1210-B: Apple Pay reload keeps ticks too
         sessionStorage.setItem(AP_TICKS_KEY, JSON.stringify({ v: 1, ts: Date.now(), order: apTicksOrder, autoPay, autoPayTerms: autoPay && autoPayTerms, terms: agreedTerms }));
       } else {
         sessionStorage.removeItem(AP_TICKS_KEY);
