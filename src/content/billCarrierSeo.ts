@@ -295,6 +295,7 @@ export const BILL_PAGES: BillPage[] = [
     h1: "Pague su Factura de Metro by T-Mobile en Línea",
     sub: "Pague su línea de Metro PCS como invitado, solo con el número. Sin cuenta ni PIN.",
     faqs: metroFaqs("es"),
+    more: [["/es/cambiaste-a-metro", "¿Se cambió a Metro PCS? Pague su factura"]], // INLINKS-1210
   },
   { // BILLPAY-METRO-1021
     path: "/metropcs.html", lang: "en", name: "Metro PCS",
@@ -308,6 +309,7 @@ export const BILL_PAGES: BillPage[] = [
     faqTitle: "Common questions",
     faqs: metroFaqs("en"),
     guide: ["/how-to-pay/metro-pcs", "Metro PCS bill pay"], // BILLPAY-TITLES-P1-1105
+    more: [["/switched-to-metro", "Switched to Metro PCS? Pay your bill"]], // INLINKS-1210
     preFaq: ["Pay your Metro bill as a guest with just the number", "Yes. You can pay your Metro by T-Mobile bill online as a guest with only the 10-digit phone number. No account, login or PIN. Enter the number, pick your amount, and pay. Last updated: November 17, 2026."], // METRO-FAQ-1117
   },
   { // BILLPAY-BOOST-1022
@@ -428,7 +430,7 @@ export const BILL_PAGES: BillPage[] = [
     faqTitle: "Preguntas frecuentes", // BILLPAY-TOTALWIRELESS-1026
     faqs: totalWirelessFaqs("es"), // BILLPAY-TOTALWIRELESS-1026
     guide: ["/es/como-pagar/total-wireless", "Pagar factura Total Wireless"], // BILLPAY-TITLES-P1-1105
-    more: [["/es/paga-tu-factura", "Pague su factura de celular"], ["/es/tmobile-flexi.html", "Pague su factura de T-Mobile Prepago"]], // BILLPAY-TOTALWIRELESS-1026 // ORGANIC-ES-BILLPAY-TW-TMO-1027
+    more: [["/es/paga-tu-factura", "Pague su factura de celular"], ["/es/tmobile-flexi.html", "Pague su factura de T-Mobile Prepago"], ["/es/straight-talk.html", "Pague su factura de Straight Talk"]], // BILLPAY-TOTALWIRELESS-1026 // ORGANIC-ES-BILLPAY-TW-TMO-1027 // INLINKS-1210
     faqOnly: true, // BILLPAY-TOTALWIRELESS-1026
   }, // BILLPAY-TOTALWIRELESS-1026
   { // BILLPAY-TOTALWIRELESS-1026
@@ -698,7 +700,7 @@ for (const [src, targets] of Object.entries(RC_RING)) { // RELATED-CARRIERS-INLI
     const pg = BILL_PAGES.find((x) => x.path === pre + RC_PATH[src]); // RELATED-CARRIERS-INLINKS-1121
     if (!pg) continue; // RELATED-CARRIERS-INLINKS-1121
     const links: [string, string][] = targets.map((t) => [pre + RC_PATH[t], lang === "es" ? `Pague su factura de ${RC_NAMES[t]}` : `${RC_NAMES[t]} bill pay`]); // RELATED-CARRIERS-INLINKS-1121
-    if (src === "verizon") links.push([pre + "/verizon-wireless-flexi.html", lang === "es" ? "Pague su factura de Verizon Wireless" : "Verizon Wireless bill pay"]); // RELATED-CARRIERS-INLINKS-1121
+    if (src === "verizon" || targets.includes("verizon")) links.push([pre + "/verizon-wireless-flexi.html", lang === "es" ? "Recarga Verizon Prepago" : "Verizon Prepaid refill"]); // RELATED-CARRIERS-INLINKS-1121 // INLINKS-1210
     pg.related = { title: lang === "es" ? "Otros operadores" : "Related carriers", links }; // RELATED-CARRIERS-INLINKS-1121
   } // RELATED-CARRIERS-INLINKS-1121
 } // RELATED-CARRIERS-INLINKS-1121

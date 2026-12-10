@@ -44,6 +44,7 @@ export const HOW_TO_USE: Record<HtuLang, HtuPage> = {
       ["/how-to-pay/straight-talk", "How to pay Straight Talk"],
       ["/straight-talk.html", "Straight Talk: refill or pay your bill as a guest"], // ST-ORGANIC-1119
       ["/how-to-pay/att-prepaid", "How to pay AT&T Prepaid"],
+      ["/topup-at.html", "AT&T Prepaid: pay your bill or recharge as a guest"], // INLINKS-1210
       ["/how-to-pay/simple-mobile", "How to pay Simple Mobile"],
       ["/how-to-pay/t-mobile-prepaid", "How to pay T-Mobile Prepaid"],
       ["/how-to-pay/verizon-prepaid", "How to pay Verizon Prepaid"], // TOP4-T4-1009
@@ -84,7 +85,9 @@ export const HOW_TO_USE: Record<HtuLang, HtuPage> = {
     guidesLabel: "Guías por compañía: ",
     guides: [
       ["/es/como-pagar/straight-talk", "Cómo pagar Straight Talk"],
+      ["/es/straight-talk.html", "Straight Talk: pague su factura o recargue como invitado"], // INLINKS-1210
       ["/es/como-pagar/att-prepaid", "Cómo pagar AT&T Prepago"],
+      ["/es/topup-at.html", "AT&T Prepago: pague su factura o recargue como invitado"], // INLINKS-1210
       ["/es/como-pagar/simple-mobile", "Cómo pagar Simple Mobile"],
       ["/es/como-pagar/t-mobile-prepaid", "Cómo pagar T-Mobile Prepago"],
       ["/es/como-pagar/verizon-prepaid", "Cómo pagar Verizon Prepago"], // TOP4-T4-1009
@@ -94,6 +97,8 @@ export const HOW_TO_USE: Record<HtuLang, HtuPage> = {
       ["/es/como-pagar/cricket", "Cómo pagar Cricket Wireless"], // CRICKET-GUIDE-1014
       ["/es/como-pagar/net10", "Cómo pagar Net10 Wireless"], // AEO-09-NET10-1015
       ["/es/como-pagar/h2o", "Cómo pagar H2O Wireless"], // AEO-10-H2O-1016
+      ["/es/como-pagar/ultra-mobile", "Cómo pagar Ultra Mobile"], // INLINKS-1210
+      ["/es/como-pagar/page-plus", "Cómo pagar Page Plus"], // INLINKS-1210
     ],
     switchedLabel: "¿Se cambió de compañía? ", // RELATED-INLINKS-1126
     switched: [["/es/cambiaste-a-metro", "¿Se cambió a Metro PCS? Pague su factura"], ["/es/cambiaste-a-boost", "¿Se cambió a Boost Mobile? Pague su factura"], ["/es/att-firstnet", "Pagar AT&T FirstNet en línea"]], // RELATED-INLINKS-1126
