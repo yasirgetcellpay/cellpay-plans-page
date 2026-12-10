@@ -696,7 +696,7 @@ const GoLander = ({
             {logo ? (
               <img
                 src={logo}
-                alt={`${carrierName} logo`}
+                alt={carrierSlug === "metropcs" && !isEs ? "Metro by T-Mobile logo" : `${carrierName} logo`}
                 width={GO_LOGO_DIMS[carrierSlug]?.[0] ?? 94}
                 height={GO_LOGO_DIMS[carrierSlug]?.[1] ?? 28}
                 className="h-[28px] sm:h-[36px] w-auto object-contain"

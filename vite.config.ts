@@ -839,10 +839,10 @@ const htmlAliasPlugin = (): Plugin => ({
       "total-wireless.html":       { title: "Total Wireless Bill Pay Online – No Login, Guest Pay | CellPay",       description: "Pay your Total Wireless bill online in minutes. No login needed — enter the phone number, pick your plan and pay with any card or wallet." }, // COPY-1024 // ORGANIC-TW-PAYBILL-FAQ-1027 // BILLPAY-TITLES-P1-1105
       // GO-1 / GO-2 titles (noindex applied via GO_SHELLS in buildMeta)
       "go/boost.html":             { title: "Boost Mobile Guest Pay – Pay Your Phone Bill | CellPay", description: "Boost Mobile guest pay: pay your Boost Mobile phone bill with just your phone number, no login. Make a Boost payment with debit or credit card. Service fee shown before you pay." },
-      "go/metro.html":             { title: "MetroPCS Bill Payment Online — Pay as a Guest | CellPay", description: "Metro PCS bill payment online as a guest. Enter the Metro by T-Mobile phone number, pick a plan, pay with debit or credit card. Service fee shown before you pay." }, // METRO-LPX-1019
+      "go/metro.html":             { title: "MetroPCS Bill Payment Online — Pay as a Guest | CellPay", description: "Pay your Metro PCS bill online as a guest. Enter the Metro by T-Mobile phone number, pick a plan, pay with debit or credit card. Service fee shown before you pay." }, // METRO-LPX-1019
       "go/simple-mobile.html":     { title: "Pay Your Simple Mobile Bill Online | CellPay", description: "Pay your Simple Mobile bill online. Enter the phone number, pick a plan, pay. No login. Low service fee shown before you pay." },
       "go/boost/index.html":       { title: "Boost Mobile Guest Pay – Pay Your Phone Bill | CellPay", description: "Boost Mobile guest pay: pay your Boost Mobile phone bill with just your phone number, no login. Make a Boost payment with debit or credit card. Service fee shown before you pay." },
-      "go/metro/index.html":       { title: "MetroPCS Bill Payment Online — Pay as a Guest | CellPay", description: "Metro PCS bill payment online as a guest. Enter the Metro by T-Mobile phone number, pick a plan, pay with debit or credit card. Service fee shown before you pay." }, // METRO-LPX-1019
+      "go/metro/index.html":       { title: "MetroPCS Bill Payment Online — Pay as a Guest | CellPay", description: "Pay your Metro PCS bill online as a guest. Enter the Metro by T-Mobile phone number, pick a plan, pay with debit or credit card. Service fee shown before you pay." }, // METRO-LPX-1019
       "go/simple-mobile/index.html": { title: "Pay Your Simple Mobile Bill Online | CellPay", description: "Pay your Simple Mobile bill online. Enter the phone number, pick a plan, pay. No login. Low service fee shown before you pay." },
       // GO-1b / GO-2 ES + Ultra + Cricket/ATT
       "es/go/metro.html": { title: "Pagar Metro PCS en línea como invitado | CellPay", description: "Pague su factura de Metro PCS en línea como invitado. Ingrese el número de Metro by T-Mobile, elija el plan y pague con tarjeta de débito o crédito. La tarifa de servicio se muestra antes de pagar." }, // METRO-LPX-1019
@@ -1611,7 +1611,7 @@ const htmlAliasPlugin = (): Plugin => ({
         `<p class="mt-1 text-[10px] sm:text-[11px] text-muted-foreground leading-snug text-center">${payMethods}</p>` +
         `</div></div>`;
       const carrier = logo
-        ? `<img src="${escAttr(logo)}" alt="${escAttr(look.name)} logo"${logoDims(look.logo) || ' width="94" height="28"'} class="h-[28px] sm:h-[36px] w-auto object-contain">`
+        ? `<img src="${escAttr(logo)}" alt="${slug === "metro" && !isEs ? "Metro by T-Mobile" : escAttr(look.name)} logo"${logoDims(look.logo) || ' width="94" height="28"'} class="h-[28px] sm:h-[36px] w-auto object-contain">`
         : `<span class="text-lg font-extrabold" style="color:${a11yText(look.color)}">${escAttr(look.name)}</span>`; // A11Y-WCAG-1201-D4
       return (
         `<div id="root" data-go-prerender="1">` +

@@ -678,7 +678,7 @@ const App = () => (
               logo={metroLogo}
               h1="Pay Your Metro Bill as a Guest — Just the Phone Number"
               title="MetroPCS Bill Payment Online — Pay as a Guest | CellPay" // METRO-LPX-1019
-              description="Metro PCS bill payment online as a guest. Enter the Metro by T-Mobile phone number, pick a plan, pay with debit or credit card. Service fee shown before you pay."
+              description="Pay your Metro PCS bill online as a guest. Enter the Metro by T-Mobile phone number, pick a plan, pay with debit or credit card. Service fee shown before you pay."
             />
           }
         />
@@ -694,7 +694,7 @@ const App = () => (
               logo={metroLogo}
               h1="Pay Your Metro Bill as a Guest — Just the Phone Number"
               title="MetroPCS Bill Payment Online — Pay as a Guest | CellPay" // METRO-LPX-1019
-              description="Metro PCS bill payment online as a guest. Enter the Metro by T-Mobile phone number, pick a plan, pay with debit or credit card. Service fee shown before you pay."
+              description="Pay your Metro PCS bill online as a guest. Enter the Metro by T-Mobile phone number, pick a plan, pay with debit or credit card. Service fee shown before you pay."
             />
           }
         />
