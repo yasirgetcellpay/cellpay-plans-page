@@ -25,8 +25,9 @@ function sid(): string {
 const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /** Call once per checkout page load so each event can fire again on the next load. */
-export function resetFunnel(): void {
-  try { sent.clear(); totalKey = ""; } catch { /* ignore */ }
+let apCsid = ""; // AP-ATTACH-1210-A: random checkout session id of this load, sent on every autopay_tick row
+export function resetFunnel(csid?: string): void {
+  try { sent.clear(); totalKey = ""; apCsid = typeof csid === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(csid) ? csid : ""; } catch { /* ignore */ } // AP-ATTACH-1210-A: + apCsid
 }
 
 export function funnelFired(event: FunnelEvent): boolean {
@@ -35,7 +36,7 @@ export function funnelFired(event: FunnelEvent): boolean {
 
 // GPAY-AP-LOG-1208: Auto Pay tick event (method, what the tick did, Google Pay gate state). Word values only.
 export type ApTickFunnelEvent = "autopay_tick";
-export type ApTickData = { ap_tick_method?: string; ap_tick_result?: string; ap_tick_gate?: string };
+export type ApTickData = { ap_tick_method?: string; ap_tick_result?: string; ap_tick_gate?: string; ap_tick_flags?: string; ap_nav?: string }; // AP-ATTACH-1210-A: + flags, nav
 const apWord = (v: unknown) => (typeof v === "string" && /^[a-z_]{1,24}$/.test(v) ? v : null); // GPAY-AP-LOG-1208
 export function trackFunnel(event: FunnelEvent | KlarnaFunnelEvent | ApTickFunnelEvent, data: FunnelData & ApTickData = {}, onceKey?: string): void { // GPAY-AP-LOG-1208: + autopay_tick // KLARNA-FUNNEL-1017
   try {
@@ -59,7 +60,7 @@ export function trackFunnel(event: FunnelEvent | KlarnaFunnelEvent | ApTickFunne
       ...(event.startsWith("decline_") ? { screen: data.screen, decline_ab: data.decline_ab, checkout_session_id: data.checkout_session_id, decline_method: data.decline_method, ap_available: data.ap_available, gp_available: data.gp_available, decline_buttons: data.decline_buttons, decline_action: data.decline_action } : {}), // DECLINE-REJECTED-1018
       ...(event.startsWith("retry_") ? { retry_cause: typeof data.retry_cause === "string" ? data.retry_cause.slice(0, 80) : null, retry_action: typeof data.retry_action === "string" ? data.retry_action.slice(0, 80) : null, retry_to_carrier: typeof data.retry_to_carrier === "string" ? data.retry_to_carrier.slice(0, 80) : null } : {}), // REFUND-RETRY-1018
       ...(event.startsWith("klarna_") ? { klarna_field: data.klarna_field, screen: data.screen, decline_ab: data.decline_ab, checkout_session_id: data.checkout_session_id, klarna_result: data.klarna_result, shown: data.shown, cap: data.cap, klarna_categories: data.klarna_categories, klarna_category: data.klarna_category, klarna_show_form: data.klarna_show_form, klarna_approved: data.klarna_approved, klarna_load: data.klarna_load, klarna_reason: data.klarna_reason, klarna_finalize_required: data.klarna_finalize_required, klarna_error: typeof data.klarna_error === "string" && /^[A-Za-z0-9_.,:\[\]+-]{1,200}$/.test(data.klarna_error) ? data.klarna_error : undefined } : {}), // KLARNA-FUNNEL-1017 // KLARNA-CAT-1017 // KLARNA-LOG-1017 // KLARNA-ORDER-CREATE-HARDEN-1105
-      ...(event === "autopay_tick" ? { ap_tick_method: apWord(data.ap_tick_method), ap_tick_result: apWord(data.ap_tick_result), ap_tick_gate: apWord(data.ap_tick_gate) } : {}), // GPAY-AP-LOG-1208
+      ...(event === "autopay_tick" ? { ap_tick_method: apWord(data.ap_tick_method), ap_tick_result: apWord(data.ap_tick_result), ap_tick_gate: apWord(data.ap_tick_gate), checkout_session_id: apCsid || null, ap_available: typeof data.ap_available === "boolean" ? data.ap_available : null, gp_available: typeof data.gp_available === "boolean" ? data.gp_available : null, ap_tick_flags: typeof data.ap_tick_flags === "string" && /^[a-z,]{1,20}$/.test(data.ap_tick_flags) ? data.ap_tick_flags : null, ap_nav: apWord(data.ap_nav) } : {}), // GPAY-AP-LOG-1208 // AP-ATTACH-1210-A
     });
     if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function" &&
         navigator.sendBeacon(URL_, new Blob([body], { type: "text/plain" }))) return;

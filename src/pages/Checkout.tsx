@@ -476,6 +476,8 @@ const Checkout = () => {
     window.addEventListener("pageshow", onShow);
     return () => window.removeEventListener("pageshow", onShow);
   }, []);
+  const apNavRef = useRef(""); // AP-ATTACH-1210-A: how this document was loaded (navigate | reload | back_forward), or bfcache on a persisted pageshow. Logging only.
+  useEffect(() => { try { const t = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type; apNavRef.current = t === "navigate" || t === "reload" || t === "back_forward" ? t : ""; } catch { /* ignore */ } const onApShow = (e: PageTransitionEvent) => { if (e.persisted) apNavRef.current = "bfcache"; }; window.addEventListener("pageshow", onApShow); return () => window.removeEventListener("pageshow", onApShow); }, []); // AP-ATTACH-1210-A
   const [validation, setValidation] = useState<ValidationResult | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("card");
   const [walletBlocked, setWalletBlocked] = useState<string[]>(() => walletDeclined()); // DECLINE-RECOVERY-1014C
@@ -551,6 +553,7 @@ const Checkout = () => {
   useEffect(() => {
     if (!autoPayMethodOk) {
       if (autoPay || autoPayTerms) {
+        apEvtLog("cleared_method", "clr", apClearNRef, 3); // AP-ATTACH-1210-A
         autoPayChoiceRef.current = { autoPay, autoPayTerms };
         setAutoPay(false);
         setAutoPayTerms(false);
@@ -971,12 +974,17 @@ const Checkout = () => {
       trackFunnel("autopay_tick", { ...funnelDataRef.current, ap_tick_method: paymentMethod, ap_tick_result: result, ap_tick_gate: gpGateState(paymentMethod, gpGate, gpEmailOk, googlePayRecurringOk) }, String(apTickNRef.current));
     } catch { /* never affects checkout */ }
   };
+  // AP-ATTACH-1210-A: logging only. Same autopay_tick event and existing columns; words and booleans only (checkout session id added by funnelEvents). Caps per page load: untick 5, tap 5, cleared_method 3.
+  const apUntickNRef = useRef(0); const apTapNRef = useRef(0); const apClearNRef = useRef(0); // AP-ATTACH-1210-A
+  const apRec = () => paymentMethod === "applepay" ? autoPay && autoPayTerms && applePayRecurringOk : paymentMethod === "googlepay" ? autoPay && autoPayTerms && googlePayRecurringOk : paymentMethod === "card" ? autoPay && autoPayTerms : false; // AP-ATTACH-1210-A: same expressions as the Apple Pay / Google Pay / card payload code, not shared with it
+  const apCtx = () => ({ ap_available: applePayRecurringOk, gp_available: googlePayRecurringOk, ap_tick_flags: [autoPay && "ap", autoPayTerms && "apt", agreedTerms && "tc", apRec() && "rec"].filter(Boolean).join(","), ap_nav: apNavRef.current }); // AP-ATTACH-1210-A
+  const apEvtLog = (result: string, kind: "untick" | "tap" | "clr", ref: { current: number }, cap: number) => { try { ref.current += 1; if (ref.current > cap) return; trackFunnel("autopay_tick", { ...funnelDataRef.current, ap_tick_method: paymentMethod, ap_tick_result: result, ...apCtx() }, `${kind}|${ref.current}`); } catch { /* never affects checkout */ } }; // AP-ATTACH-1210-A
   const apTickLogRef = useRef(apTickLog); apTickLogRef.current = apTickLog; // GPAY-AP-STAY-1208 rev2b: timers log with the latest render's gate word
   // GPAY-AP-STAY-1208: Auto Pay box tap. Card, Apple Pay and every other method keep today's code exactly (the "legacy" branch).
   const onAutoPayTick = (checked: boolean) => {
     const a = gpStayTick({ checked, method: paymentMethod, cfg: googlePayRecurringCfg, recurringOk: googlePayRecurringOk, gate: gpGate, pending: gpApPending });
     if (a.kind === "legacy") {
-      if (checked && !autoPayMethodOk) { apTickLog(apTickResult(paymentMethod, googlePayRecurringOk ? "googlepay" : applePayRecurringOk ? "applepay" : "card")); apSwitchToCapable(); setAutoPay(true); } else { if (checked) apTickLog("stayed"); setAutoPay(checked); }
+      if (checked && !autoPayMethodOk) { apTickLog(apTickResult(paymentMethod, googlePayRecurringOk ? "googlepay" : applePayRecurringOk ? "applepay" : "card")); apSwitchToCapable(); setAutoPay(true); } else { if (checked) apTickLog("stayed"); else apEvtLog("untick", "untick", apUntickNRef, 5); setAutoPay(checked); } // AP-ATTACH-1210-A: + untick
     } else if (a.kind === "set") {
       if (a.value) apTickLog("stayed");
       setAutoPay(a.value); setGpApUnavail(false); if (a.value) setGpApHold(false); // GPAY-AP-STAY-1208 rev2
@@ -1693,7 +1701,7 @@ const Checkout = () => {
   klarnaAbandonDataRef.current = { ...funnelDataRef.current, decline_ab: readDeclineAb(phone10), checkout_session_id: sessionIdRef.current }; // KLARNA-OPEN-1019
   const klarnaFail = (reason: NonNullable<FunnelData["klarna_reason"]>) => { try { trackKlarna("klarna_session_failed", readKlarnaSrc(phone10), `fail|${reason}|${Date.now()}`, { klarna_reason: reason }); } catch { /* ignore */ } }; // KLARNA-LOG-1017
   const klarnaErrKeys = (e: unknown): string | undefined => { try { if (!e || typeof e !== "object") return undefined; const ok = (k: unknown) => typeof k === "string" && /^[A-Za-z0-9_.\[\]-]{1,40}$/.test(k); const inv = (e as { invalid_fields?: unknown }).invalid_fields; const s = Array.isArray(inv) ? "invalid_fields:" + inv.filter(ok).slice(0, 10).join(",") : "keys:" + Object.keys(e).filter(ok).slice(0, 10).join(","); return s.slice(0, 200); } catch { return undefined; } }; // KLARNA-LOG-1017
-  useEffect(() => { resetFunnel(); }, []);
+  useEffect(() => { resetFunnel(sessionIdRef.current); }, []); // AP-ATTACH-1210-A: + checkout session id for autopay_tick rows
   // [OURSIDE-RETRY-1012] state (above the "if (!state)" return). Flag ourside_retry: default off on any error.
   const [oursideRetryOn, setOursideRetryOn] = useState(false);
   const [orsFailed, setOrsFailed] = useState<string | null>(null);
@@ -2965,8 +2973,11 @@ const Checkout = () => {
     return null;
   };
 
+  // AP-ATTACH-1210-A: one tap word per PLACE ORDER tap, queued with setTimeout 0 (fire-and-forget; nothing runs before the Apple Pay sheet in this task). State read is this render's, i.e. the state at the tap.
+  const apTapLog = () => { try { setTimeout(() => apEvtLog(autoPay && !autoPayTerms ? "tap_blocked_ap_terms" : !canSubmit || validateBeforeSubmit() ? "tap_blocked_other" : "tap_ok", "tap", apTapNRef, 5), 0); } catch { /* ignore */ } }; // AP-ATTACH-1210-A
   // ─── Main handler ───
   const handlePlaceOrder = async () => {
+    apTapLog(); // AP-ATTACH-1210-A
     setMerchCfgOffer(false); // AUTOPAY-MERCHCFG-1101
     if (ultraBarcodeMissing) { ultraRePick(); return; } // ULTRA-BPATH-FIX-1029
     if (state?.carrierSlug === "ultra-mobile" && !ultraSmart.gate(Number(state.amount))) return; // ULTRA-SMART-PREVENT-1024
@@ -3527,7 +3538,7 @@ const Checkout = () => {
 
 
                     <label className="flex items-start gap-3 cursor-pointer">
-                      <input type="checkbox" id="co-f-autopayterms" checked={autoPayTerms} onChange={(e) => setAutoPayTerms(e.target.checked)} aria-describedby="co-autopay-disclosure" disabled={gpApTermsHold || undefined} // GPAY-AP-STAY-1208 rev2: until the Google Pay check passes
+                      <input type="checkbox" id="co-f-autopayterms" checked={autoPayTerms} onChange={(e) => { if (!e.target.checked) apEvtLog("untick_terms", "untick", apUntickNRef, 5); setAutoPayTerms(e.target.checked); }} /* AP-ATTACH-1210-A */ aria-describedby="co-autopay-disclosure" disabled={gpApTermsHold || undefined} // GPAY-AP-STAY-1208 rev2: until the Google Pay check passes
                         className="mt-0.5 h-5 w-5 shrink-0 rounded border-input" style={{ accentColor: brandTxt }} />
                       <span data-testid="autopay-consent" className="text-sm font-bold text-foreground">{AP_CYCLE_CONFIRMED ? apCopy.consentConfirmed : apCopy.consent}</span>
                     </label>
@@ -3619,7 +3630,7 @@ const Checkout = () => {
                 aria-disabled={(!canSubmit && !klarnaFix) || undefined} // A11Y-WCAG-1201-D2 B1
                 aria-describedby={coReasonId} // A11Y-WCAG-1201-D2 B1
                 onMouseDown={(e) => { if (!canSubmit && !klarnaFix) e.preventDefault(); }} // A11Y-WCAG-1201-D2 B1-fix: a not-ready tap does not blur the field first, so no blur error shifts the button under the finger; onClick then shows all errors + focuses the first invalid field
-                onClick={() => { if (klarnaFix) { klarnaBlocked(); return; } if (!canSubmit) { if (!submitting && !confirmingPay) coAttempt(); return; } handlePlaceOrder(); }} // KLARNA-OPEN-1019 // A11Y-WCAG-1201-D2 B1: not ready -> show errors + focus, never submits
+                onClick={() => { if (klarnaFix) { klarnaBlocked(); return; } if (!canSubmit) { apTapLog(); /* AP-ATTACH-1210-A */ if (!submitting && !confirmingPay) coAttempt(); return; } handlePlaceOrder(); }} // KLARNA-OPEN-1019 // A11Y-WCAG-1201-D2 B1: not ready -> show errors + focus, never submits
                 className={`w-full h-[56px] rounded-lg hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground font-bold text-lg transition-all active:scale-[0.97] flex items-center justify-center gap-2 ${klarnaFix ? "opacity-50" : ""} ${payBarShown ? "invisible" : ""}`} // KLARNA-OPEN-1019
                 style={{ backgroundColor: brandFillA.bg, color: brandFillA.fg, ...(!canSubmit && !klarnaFix && !submitting ? { opacity: 0.5, cursor: "not-allowed" } : {}) }} // A11Y-WCAG-1201-D2 B1: same look as the old disabled state
               >
@@ -3671,6 +3682,7 @@ const Checkout = () => {
               if (submitting) return;
               if (klarnaFix) { klarnaBlocked(); return; } // KLARNA-OPEN-1019
               if (canSubmit) { handlePlaceOrder(); return; }
+              apTapLog(); // AP-ATTACH-1210-A
               if (!confirmingPay && coAttempt(true)) return; // A11Y-WCAG-1201-D2 B1: focus the first invalid field; otherwise the existing scroll below
               const card = inlinePayRef.current?.parentElement;
               if (card) window.scrollTo({ top: card.getBoundingClientRect().top + window.scrollY - 72, behavior: "smooth" });

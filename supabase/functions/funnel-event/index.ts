@@ -68,8 +68,12 @@ function clean(o: unknown, host: string | null): Record<string, unknown> | null 
     } : {}), // DECLINE-REJECTED-1018
     ...(AP_TICK_EVENTS.has(event) ? { // GPAY-AP-LOG-1208: stored in existing columns (no new columns): decline_method = method, retry_action = tick result, retry_cause = Google Pay gate state
       decline_method: typeof r.ap_tick_method === "string" && /^(card|applepay|googlepay|paypal|cashapp|klarna|plaid)$/.test(r.ap_tick_method) ? r.ap_tick_method : null, // GPAY-AP-LOG-1208
-      retry_action: typeof r.ap_tick_result === "string" && /^(stayed|switched_card|switched_applepay|switched_googlepay|pending|unavailable)$/.test(r.ap_tick_result) ? r.ap_tick_result : null, // GPAY-AP-LOG-1208
+      retry_action: typeof r.ap_tick_result === "string" && /^(stayed|switched_card|switched_applepay|switched_googlepay|pending|unavailable|untick|untick_terms|cleared_method|tap_ok|tap_blocked_ap_terms|tap_blocked_other)$/.test(r.ap_tick_result) ? r.ap_tick_result : null, // GPAY-AP-LOG-1208
       retry_cause: typeof r.ap_tick_gate === "string" && /^(na|no_email|pending|ok|refused|off|timeout)$/.test(r.ap_tick_gate) ? r.ap_tick_gate : null, // GPAY-AP-LOG-1208
+      checkout_session_id: typeof r.checkout_session_id === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(r.checkout_session_id) ? r.checkout_session_id : null, // AP-ATTACH-1210-A
+      ap_available: typeof r.ap_available === "boolean" ? r.ap_available : null, gp_available: typeof r.gp_available === "boolean" ? r.gp_available : null, // AP-ATTACH-1210-A: Apple Pay / Google Pay recurring OK at the event
+      decline_buttons: typeof r.ap_tick_flags === "string" && /^(ap|apt|tc|rec)(,(ap|apt|tc|rec)){0,3}$/.test(r.ap_tick_flags) ? r.ap_tick_flags : null, // AP-ATTACH-1210-A: fixed flag set only
+      retry_to_carrier: typeof r.ap_nav === "string" && /^(navigate|reload|back_forward|bfcache)$/.test(r.ap_nav) ? r.ap_nav : null, // AP-ATTACH-1210-A: how the checkout document was loaded
     } : {}), // GPAY-AP-LOG-1208
     ...(HOME_EVENTS.has(event) ? { // HOME-INSTANT-BADGE-1023
       hb_group: r.hb_group === "badge" || r.hb_group === "control" ? r.hb_group : null, // HOME-INSTANT-BADGE-1023
