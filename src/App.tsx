@@ -1366,9 +1366,9 @@ const App = () => (
               carrierId={43}
               brandColor="hsl(330,100%,45%)"
               logo={tmobileLogo}
-              h1="Pagar T-Mobile en línea"
-              title="Pagar T-Mobile: factura en línea | CellPay"
-              description="Pague su factura de T-Mobile en línea como invitado. Solo el número de teléfono, sin iniciar sesión. Tarjeta de débito o crédito. Cargo por servicio mostrado antes de pagar."
+              h1="Pagar T-Mobile en línea — Pague su factura como invitado"
+              title="Pagar T-Mobile en línea: su factura como invitado | CellPay"
+              description="T-Mobile: pagar factura en línea como invitado. Solo el número de teléfono, sin iniciar sesión. Tarjeta de débito o crédito. Cargo por servicio mostrado antes de pagar."
               metroFirstScreen={true} // FIRSTSCREEN-PAY-EXTEND-1026
               firstScreenPhoneLabel="Ingrese su número de teléfono de T-Mobile" // FIRSTSCREEN-PAY-EXTEND-1026
               firstScreenCta="Pague su factura de T-Mobile" // FIRSTSCREEN-PAY-EXTEND-1026
@@ -1385,9 +1385,9 @@ const App = () => (
               carrierId={43}
               brandColor="hsl(330,100%,45%)"
               logo={tmobileLogo}
-              h1="Pagar T-Mobile en línea"
-              title="Pagar T-Mobile: factura en línea | CellPay"
-              description="Pague su factura de T-Mobile en línea como invitado. Solo el número de teléfono, sin iniciar sesión. Tarjeta de débito o crédito. Cargo por servicio mostrado antes de pagar."
+              h1="Pagar T-Mobile en línea — Pague su factura como invitado"
+              title="Pagar T-Mobile en línea: su factura como invitado | CellPay"
+              description="T-Mobile: pagar factura en línea como invitado. Solo el número de teléfono, sin iniciar sesión. Tarjeta de débito o crédito. Cargo por servicio mostrado antes de pagar."
               metroFirstScreen={true} // FIRSTSCREEN-PAY-EXTEND-1026
               firstScreenPhoneLabel="Ingrese su número de teléfono de T-Mobile" // FIRSTSCREEN-PAY-EXTEND-1026
               firstScreenCta="Pague su factura de T-Mobile" // FIRSTSCREEN-PAY-EXTEND-1026
