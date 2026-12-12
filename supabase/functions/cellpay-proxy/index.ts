@@ -2400,6 +2400,90 @@ const PP_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 const PP_BLOCK_MSG = "We couldn't process this payment right now. Please try again in about 30 minutes or use a different payment method. You were not charged.";
 const PP_DUP_MSG = "This payment is already being processed. Please wait a moment before trying again; you will not be charged twice.";
 
+// [PPBURST-1211] cellpay.us PayPal same-amount burst hold (SPEC-PAYPAL-INTL-VELOCITY-1211 R1; Parvez own OK Dec 11 2026 7:17 PM CT).
+// PayPal create-order only. Counts PayPal orders (transaction_logs status success, the only paid state; the PayPal row is written at
+// checkout/transaction) in the last 60 min with the SAME total whose email had no successful order older than 24 h (new email). When 2+
+// such orders exist and THIS order's email is also new, the 3rd and later are refused here: RETRY_LATER (same calm reply as the
+// blocklist), nothing sent to CellPay or PayPal, nothing charged. Kill switch (SQL, no deploy): checkout_guard_controls key 'ppburst'
+// = on | shadow (log + alarm only, never refuses) | off; a missing row = off. Fail-open: 800 ms total budget, any error = no check
+// (proxy_guard_events ppburst_failopen). No email, phone or name is logged or put in an alarm.
+const PPBURST_TIMEOUT_MS = 800;
+const PPBURST_WINDOW_MS = 60 * 60 * 1000;
+const PPBURST_NEW_EMAIL_MS = 24 * 60 * 60 * 1000;
+const PPBURST_PASS_MAX = 2; // 1st and 2nd pass; the 3rd and later are held
+let ppBurstModeCache: { v: string; t: number } | null = null;
+async function ppBurstMode(): Promise<string> {
+  if (ppBurstModeCache && Date.now() - ppBurstModeCache.t < 60000) return ppBurstModeCache.v;
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceKey) return "off";
+  try {
+    const res = await fetch(`${supabaseUrl}/rest/v1/checkout_guard_controls?key=eq.ppburst&select=value`, {
+      headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}` }, signal: AbortSignal.timeout(300),
+    });
+    if (!res.ok) { await res.body?.cancel(); return "off"; }
+    const rows = await res.json();
+    const v = String(asRecord(Array.isArray(rows) ? rows[0] : rows).value ?? "off");
+    ppBurstModeCache = { v, t: Date.now() };
+    return v;
+  } catch {
+    return "off";
+  }
+}
+async function ppBurstCheck(p: Record<string, unknown>): Promise<{ hold: boolean; mode: string; n: number; total: string } | null> {
+  const mode = await ppBurstMode();
+  if (mode !== "on" && mode !== "shadow") return null;
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const total = numberText(p.total);
+  const email = text(p.email)?.toLowerCase() ?? null;
+  if (!supabaseUrl || !serviceKey || !total || !email) return null;
+  const headers = { apikey: serviceKey, authorization: `Bearer ${serviceKey}` };
+  const signal = AbortSignal.timeout(PPBURST_TIMEOUT_MS);
+  const getRows = async (query: string): Promise<Record<string, unknown>[]> => {
+    const res = await fetch(`${supabaseUrl}/rest/v1/transaction_logs?${query}`, { headers, signal });
+    if (!res.ok) { await res.body?.cancel(); throw new Error(`http_${res.status}`); }
+    const rows = await res.json();
+    return Array.isArray(rows) ? rows.map(asRecord) : [];
+  };
+  const now = Date.now();
+  const winSince = encodeURIComponent(new Date(now - PPBURST_WINDOW_MS).toISOString());
+  const newSince = encodeURIComponent(new Date(now - PPBURST_NEW_EMAIL_MS).toISOString());
+  const [recent, mine] = await Promise.all([
+    getRows(`select=email&payment_method=eq.paypal&status=eq.success&total=eq.${encodeURIComponent(total)}&created_at=gte.${winSince}&order=created_at.desc&limit=50`),
+    getRows(`select=id&status=eq.success&email=ilike.${encodeURIComponent(email.replace(/[\\%_]/g, "\\$&"))}&created_at=lt.${newSince}&limit=1`),
+  ]);
+  if (mine.length > 0 || recent.length < PPBURST_PASS_MAX) return { hold: false, mode, n: recent.length, total }; // returning customer, or too few orders
+  const emails = [...new Set(recent.map((r) => text(r.email)).filter((e): e is string => !!e))];
+  const returning = new Set<string>();
+  if (emails.length > 0) {
+    const list = emails.map((e) => `"${e.replace(/[\\"]/g, "\\$&")}"`).join(",");
+    for (const r of await getRows(`select=email&status=eq.success&created_at=lt.${newSince}&email=in.(${encodeURIComponent(list)})&limit=200`)) {
+      const e = text(r.email); if (e) returning.add(e);
+    }
+  }
+  const n = recent.filter((r) => { const e = text(r.email); return !!e && !returning.has(e); }).length;
+  return { hold: n >= PPBURST_PASS_MAX, mode, n, total };
+}
+// One ops_alarms row per 10 min per kind (background, never throws, never affects the reply). Only the mode, the count and the total.
+let ppBurstAlarmAt = 0;
+function ppBurstAlarmLater(mode: string, n: number, total: string): void {
+  try {
+    const now = Date.now();
+    if (now - ppBurstAlarmAt < 600000) return;
+    ppBurstAlarmAt = now;
+    const url = Deno.env.get("SUPABASE_URL"); const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !key) return;
+    const headers = { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json" };
+    waitUntilSafe((async () => {
+      try {
+        const w = await fetch(`${url}/rest/v1/ops_alarms`, { method: "POST", headers: { ...headers, prefer: "return=minimal" }, signal: AbortSignal.timeout(1500), body: JSON.stringify({ source: "cellpay-proxy", kind: "PPBURST_HOLD", ref: "cellpay-proxy", severity: "alarm", detail: { mode, prior_new_email_orders_60m: n, total, note: "3rd+ same-amount PayPal order from a new email in 60 min" } }) });
+        await w.body?.cancel();
+      } catch { /* alarm must never affect checkout */ }
+    })());
+  } catch { /* ignore */ }
+}
+
 /** First non-empty value of one of `keys` in CellPay's reply, up to 5 objects deep (arrays skipped). */
 function ppDeep(v: unknown, keys: string[], depth = 0): string | null {
   if (!v || typeof v !== "object" || Array.isArray(v) || depth > 5) return null;
@@ -2508,6 +2592,15 @@ async function paypalAction(
         return reply({ success: false, blocked: true, code: "RETRY_LATER", retry_after: 1800, message: PP_BLOCK_MSG });
       }
     } catch { /* blocklist fails open */ }
+    // [PPBURST-1211] same-amount PayPal burst from new emails (3rd+ in 60 min). Kill switch checkout_guard_controls.ppburst on | shadow | off. Fail-open.
+    try {
+      const pb = await ppBurstCheck(lr);
+      if (pb && pb.hold) {
+        recordGuardEvent({ code: `ppburst_${pb.mode === "on" ? "hold" : "shadow"}:${pb.n}`, method: "POST", endpoint_shape: PP_CREATE, origin_host: originHost(origin), has_origin: origin !== null });
+        ppBurstAlarmLater(pb.mode, pb.n, pb.total);
+        if (pb.mode === "on") return reply({ success: false, blocked: true, code: "RETRY_LATER", retry_after: 1800, message: PP_BLOCK_MSG });
+      }
+    } catch { try { recordGuardEvent({ code: "ppburst_failopen", method: "POST", endpoint_shape: PP_CREATE, origin_host: originHost(origin), has_origin: origin !== null }); } catch { /* ignore */ } }
     // [FRAUD-MULTIBLOCK-1012] multi-factor block (device / card / address keys present on this order view only). Fail-open.
     // Mode first: on = await check; shadow = background only; off = skip.
     try {
