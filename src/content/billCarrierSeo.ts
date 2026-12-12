@@ -520,7 +520,7 @@ export const BILL_PAGES: BillPage[] = [
     faqTitle: "Preguntas frecuentes", // BILLPAY-ATT-1029
     faqs: attFaqs("es"), // BILLPAY-ATT-1029
     guide: ["/es/como-pagar/att-prepaid", "Pagar factura AT&T Prepaid"], // BILLPAY-TITLES-P1-1105
-    more: [["/es/paga-tu-factura", "Pague su factura de celular"]], // BILLPAY-ATT-1029
+    more: [["/es/paga-tu-factura", "Pague su factura de celular"], ["/es/att-firstnet", "Pagar AT&T FirstNet en línea"]], // BILLPAY-ATT-1029 // ATT-FIRSTNET-INLINKS-1212
     // BILLPAY-TITLES-P1-1105: FAQPage and BreadcrumbList enabled.
   }, // BILLPAY-ATT-1029
   { // BILLPAY-ATT-1029
@@ -535,7 +535,7 @@ export const BILL_PAGES: BillPage[] = [
     faqTitle: "Common questions", // BILLPAY-ATT-1029
     faqs: attFaqs("en"), // BILLPAY-ATT-1029
     guide: ["/how-to-pay/att-prepaid", "AT&T Prepaid refill"], // SELECTIVE-REFILL-P2-1105
-    more: [["/pay-your-phone-bill", "Pay your phone bill"]], // BILLPAY-ATT-1029
+    more: [["/pay-your-phone-bill", "Pay your phone bill"], ["/att-firstnet", "Pay AT&T FirstNet online"]], // BILLPAY-ATT-1029 // ATT-FIRSTNET-INLINKS-1212
     // BILLPAY-TITLES-P1-1105: FAQPage and BreadcrumbList enabled.
   }, // BILLPAY-ATT-1029
   { // BILLPAY-PAGEPLUS-1030
