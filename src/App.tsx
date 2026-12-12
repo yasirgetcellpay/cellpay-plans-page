@@ -1242,7 +1242,7 @@ const App = () => (
               logo={h2oLogo}
               h1="Pay Your H2O Wireless Bill Online"
               title="Pay Your H2O Wireless Bill Online | CellPay"
-              description="Pay your H2O Wireless bill online. No login. Pay for anyone. Enter the phone number, pick a plan, pay. Low service fee shown before you pay."
+              description="H2O payment online: pay your H2O Wireless bill with no login. Pay for anyone. Enter the phone number, pick a plan, pay. Low service fee shown before you pay."
             />
           }
         />
@@ -1257,7 +1257,7 @@ const App = () => (
               logo={h2oLogo}
               h1="Pay Your H2O Wireless Bill Online"
               title="Pay Your H2O Wireless Bill Online | CellPay"
-              description="Pay your H2O Wireless bill online. No login. Pay for anyone. Enter the phone number, pick a plan, pay. Low service fee shown before you pay."
+              description="H2O payment online: pay your H2O Wireless bill with no login. Pay for anyone. Enter the phone number, pick a plan, pay. Low service fee shown before you pay."
             />
           }
         />

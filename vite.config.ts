@@ -882,8 +882,8 @@ const htmlAliasPlugin = (): Plugin => ({
       "es/go/att/index.html": { title: "Pague AT&T Prepaid en línea | CellPay", description: "Pague su AT&T Prepago en línea. Sin cuenta. Escriba el número, elija el monto y pague. Cargo por servicio bajo, mostrado antes de pagar." }, // SPEC-GO-ES-RECARGA-1110
       "go/net10.html": { title: "Pay Your Net10 Bill Online | CellPay", description: "Pay your Net10 bill online. No login. Pay for anyone. Enter the phone number, pick a plan, pay. Low service fee shown before you pay." },
       "go/net10/index.html": { title: "Pay Your Net10 Bill Online | CellPay", description: "Pay your Net10 bill online. No login. Pay for anyone. Enter the phone number, pick a plan, pay. Low service fee shown before you pay." },
-      "go/h2o.html": { title: "Pay Your H2O Wireless Bill Online | CellPay", description: "Pay your H2O Wireless bill online. No login. Pay for anyone. Enter the phone number, pick a plan, pay. Low service fee shown before you pay." },
-      "go/h2o/index.html": { title: "Pay Your H2O Wireless Bill Online | CellPay", description: "Pay your H2O Wireless bill online. No login. Pay for anyone. Enter the phone number, pick a plan, pay. Low service fee shown before you pay." },
+      "go/h2o.html": { title: "Pay Your H2O Wireless Bill Online | CellPay", description: "H2O payment online: pay your H2O Wireless bill with no login. Pay for anyone. Enter the phone number, pick a plan, pay. Low service fee shown before you pay." },
+      "go/h2o/index.html": { title: "Pay Your H2O Wireless Bill Online | CellPay", description: "H2O payment online: pay your H2O Wireless bill with no login. Pay for anyone. Enter the phone number, pick a plan, pay. Low service fee shown before you pay." },
       "go/lyca.html": { title: "Pay Your Lyca Mobile Bill Online | CellPay", description: "Pay your Lyca Mobile bill online. No login. Pay for anyone. Enter the phone number, pick a plan, pay. Low service fee shown before you pay." },
       "go/lyca/index.html": { title: "Pay Your Lyca Mobile Bill Online | CellPay", description: "Pay your Lyca Mobile bill online. No login. Pay for anyone. Enter the phone number, pick a plan, pay. Low service fee shown before you pay." },
       "go/tmobile.html": { title: "Pay My T-Mobile Prepaid Bill as a Guest | CellPay", description: "Pay your T-Mobile bill as a guest with just the phone number. No sign-in, no account. Debit or credit card. Service fee shown before you pay." }, // TMO-ATT-LPX-1018 // LP-AVG-COPY-1021
@@ -2235,7 +2235,7 @@ const htmlAliasPlugin = (): Plugin => ({
       const goKeywords = goInfo ? goKeywordsFor(goInfo.slug, goInfo.lang) : undefined;
       if (goKeywords !== undefined) {
         out = out.replace(/<meta name="keywords"[^>]*>/i, () => `<meta name="keywords" content="${escAttr(goKeywords)}" />`);
-        const goImageAlt = goInfo?.lang === "en" && goInfo.slug === "h2o" ? "Pay Your H2O Wireless Bill Without Signing In | CellPay" : goInfo?.lang === "en" && goInfo.slug === "verizon" ? "Pay Your Verizon Prepaid Bill Without Signing In | CellPay" : meta.title; // SPEC-GO-EN-REFILL-1110
+        const goImageAlt = goInfo?.lang === "en" && goInfo.slug === "h2o" ? "H2O Payment: Pay Your H2O Bill Without Signing In | CellPay" : goInfo?.lang === "en" && goInfo.slug === "verizon" ? "Pay Your Verizon Prepaid Bill Without Signing In | CellPay" : meta.title; // SPEC-GO-EN-REFILL-1110
         out = out.replace(/(<meta (?:property="og:image:alt"|name="twitter:image:alt") content=")[^"]*"/gi, (_m, p1) => `${p1}${escAttr(goImageAlt)}"`); // SPEC-GO-EN-REFILL-1110
       }
       // AI-ANSWERS-1014: amount answer pages never say "refill": drop the sitewide keywords tag; image alt = page title.
