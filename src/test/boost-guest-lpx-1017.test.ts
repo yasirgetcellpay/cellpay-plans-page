@@ -45,8 +45,17 @@ describe("BOOST-GUEST-LPX-1017", () => {
     });
   });
 
-  it("leaves Tracfone without a copy override", () => {
-    expect(goLpxForCarrier("tracfone", "en")).toBeNull();
+  it("gives Tracfone the Refill & Bill Pay ad-lander copy in English only", () => { // SPEC-TRACFONE-LPX-1212
+    expect(goLpxForCarrier("tracfone", "en")).toEqual({
+      h1: "Tracfone Refill & Bill Pay Online",
+      subline: "Refill Tracfone or add airtime with just the phone number. No login. Pay for yourself or someone else.",
+      title: "Tracfone Refill Online – Pay Your Tracfone Bill | CellPay",
+    });
+    expect(goLpxForCarrier("tracfone", "es")).toEqual({
+      h1: undefined,
+      subline: "Sin cuenta. Pague por usted o por otra persona.",
+      title: undefined,
+    });
   });
 
   it("preserves AT&T English Auto Pay refill wording", () => {
