@@ -3,7 +3,6 @@ import { useState, useCallback, useEffect, useRef } from "react"; // VZ-PREPAID-
 import { Phone, DollarSign, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom"; // VZ-PREPAID-GUARD-1017
-import { isCarrierPaused, pausedCarrierText } from "@/config/pausedCarriers"; // EMERG-PAUSE-TMO-BOOST-ATT-1213
 import { PaymentBar } from "@/components/PaymentBar";
 // PAYCOPY-1008: shared payment list (follows src/config/paymentFlags.ts)
 import { payBrandsComma, PAYPAL_SHOWN } from "@/content/paymentMethods";
@@ -302,7 +301,6 @@ const GoLander = ({
   // TOP4-T1-1009: "T-Mobile Prepaid" / "Verizon Prepaid" in labels; carrierName (API name) still goes to checkout unchanged.
   const shownName = displayCarrierName(carrierName, lang === "es" ? "es" : "en");
   const [carrierId, setCarrierId] = useState(initialCarrierId);
-  const carrierPaused = isCarrierPaused(carrierSlug, carrierId); // EMERG-PAUSE-TMO-BOOST-ATT-1213
   const [showRange, setShowRange] = useState(false);
   const [showFixedPlans, setShowFixedPlans] = useState(false);
   const [rangeMin, setRangeMin] = useState(5);
@@ -506,7 +504,6 @@ const GoLander = ({
   }; // LYCA-SKU-FIX-1024
 
   const goCheckout = (planAmount: number, planId?: string, planName?: string, planCarrierId?: number) => {
-    if (carrierPaused) return; // EMERG-PAUSE-TMO-BOOST-ATT-1213
     const vzRange = isVerizonRange(planAmount);
     navigate(lang === "es" ? "/es/checkout" : "/checkout", {
       state: {
@@ -527,7 +524,6 @@ const GoLander = ({
   };
 
   const handlePlanPayNow = async (plan: { price: string; highlight: string }) => {
-    if (carrierPaused) return; // EMERG-PAUSE-TMO-BOOST-ATT-1213
     { const pa = Number(plan.price.replace("$", "")); if (!(await rpGate(isVerizonRange(pa) ? rangePlanId : plans.find((p) => p.amount === pa)?.plan_id, pa))) return; } // LYCA-SKU-FIX-1024
     if (phoneDigits.length !== 10) {
       setPhoneErr(tr.phoneRequired); // A11Y-WCAG-1201 A9
@@ -558,7 +554,6 @@ const GoLander = ({
   };
 
   const handlePay = async () => {
-    if (carrierPaused) return; // EMERG-PAUSE-TMO-BOOST-ATT-1213
     setInlineError(null);
     if (!(await rpGate(isVerizonRange(amountNum) ? rangePlanId : (plans.find((p) => p.amount === amountNum)?.plan_id || rangePlanId), amountNum))) return; // LYCA-SKU-FIX-1024
     if (phoneDigits.length !== 10) {
@@ -929,12 +924,11 @@ const GoLander = ({
                       {amountMessage}
                     </p>
                   )}
-                  {carrierPaused && !metroFirstScreen && <p role="alert" data-testid="carrier-paused" className="mb-3 mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900 text-center">{pausedCarrierText(lang)}</p>}{/* EMERG-PAUSE-TMO-BOOST-ATT-1213 */}
                   {rangeAmountValid && !metroFirstScreen && ( // METRO-FIRSTSCREEN-1023b
                     <button
                       type="button"
                       onClick={handlePay}
-                      disabled={carrierPaused /* EMERG-PAUSE-TMO-BOOST-ATT-1213 */ || verifying || ultraSmart.paused || (ultraSmart.noHistory && !ultraSmart.acknowledged)} // ULTRA-SMART-PREVENT-1024
+                      disabled={verifying || ultraSmart.paused || (ultraSmart.noHistory && !ultraSmart.acknowledged)} // ULTRA-SMART-PREVENT-1024
                       className="mt-3 w-full h-10 sm:h-11 rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-sm sm:text-base transition-colors active:scale-[0.97] inline-flex items-center justify-center gap-2"
                       style={bcFillStyle} // A11Y-WCAG-1201-D4
                     >
@@ -993,12 +987,11 @@ const GoLander = ({
                       {amountMessage}
                     </p>
                   )}
-                  {carrierPaused && !metroFirstScreen && <p role="alert" data-testid="carrier-paused" className="mb-3 mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900 text-center">{pausedCarrierText(lang)}</p>}{/* EMERG-PAUSE-TMO-BOOST-ATT-1213 */}
                   {rangeAmountValid && !metroFirstScreen && ( // METRO-FIRSTSCREEN-1023b
                     <button
                       type="button"
                       onClick={handlePay}
-                      disabled={carrierPaused /* EMERG-PAUSE-TMO-BOOST-ATT-1213 */ || verifying || ultraSmart.paused || (ultraSmart.noHistory && !ultraSmart.acknowledged)} // ULTRA-SMART-PREVENT-1024
+                      disabled={verifying || ultraSmart.paused || (ultraSmart.noHistory && !ultraSmart.acknowledged)} // ULTRA-SMART-PREVENT-1024
                       className="mt-3 w-full h-10 sm:h-11 rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-sm sm:text-base transition-colors active:scale-[0.97] inline-flex items-center justify-center gap-2"
                       style={bcFillStyle} // A11Y-WCAG-1201-D4
                     >
@@ -1012,9 +1005,8 @@ const GoLander = ({
                 </>
               )}
 
-              {carrierPaused && metroFirstScreen && <p role="alert" data-testid="carrier-paused" className="mb-3 mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900 text-center">{pausedCarrierText(lang)}</p>}{/* EMERG-PAUSE-TMO-BOOST-ATT-1213 */}
               {metroFirstScreen && ( // METRO-FIRSTSCREEN-1023b
-                <Button type="button" onClick={handlePay} disabled={carrierPaused /* EMERG-PAUSE-TMO-BOOST-ATT-1213 */ || loading || verifying} className="mt-3 w-full h-10 sm:h-11 whitespace-normal font-bold text-sm sm:text-base" style={{ backgroundColor: PRIMARY_FILL.bg, color: PRIMARY_FILL.fg }}>{/* A11Y-WCAG-1201-D4 */}{/* // METRO-FIRSTSCREEN-1023b */}
+                <Button type="button" onClick={handlePay} disabled={loading || verifying} className="mt-3 w-full h-10 sm:h-11 whitespace-normal font-bold text-sm sm:text-base" style={{ backgroundColor: PRIMARY_FILL.bg, color: PRIMARY_FILL.fg }}>{/* A11Y-WCAG-1201-D4 */}{/* // METRO-FIRSTSCREEN-1023b */}
                   {loading && metroFirstScreen && !hasRangeBelow && <Loader2 className="h-6 w-6 animate-spin" />}{/* CLS-FIX-1124-v2 */}
                   {verifying && <Loader2 className="h-4 w-4 animate-spin" />}{/* // METRO-FIRSTSCREEN-1023b */}
                   {verifying ? tr.verifying : (firstScreenCta ?? (isEs ? "Pague su factura de Metro PCS" : "Pay Metro PCS Bill"))}{/* // METRO-FIRSTSCREEN-1023b // FIRSTSCREEN-PAY-EXTEND-1026 */}
@@ -1041,7 +1033,7 @@ const GoLander = ({
           {showFixedPlans && plans.length > 0 && (
             <div className="pt-1 sm:pt-2">
               <PlanGrid
-                plans={plans.map((p) => ({ price: p.price, highlight: ultraPlanLabel(carrierSlug, p.plan_id, goTileName(carrierSlug, isEs ? "es" : "en", p.highlight)), ...(carrierPaused ? { unavailable: pausedCarrierText(lang) } /* EMERG-PAUSE-TMO-BOOST-ATT-1213 */ : ultraSmart.paused ? { unavailable: ultraHealthText("pause", lang) } : RP_P4_DEAD_AMOUNTS && isDeadAmount(deadList, carrierSlug, p.plan_id, p.amount) ? { unavailable: deadLabel(lang) } : {}), ...(tmoSmart.match && String(p.plan_id) === tmoSmart.match.plan_id && Number(p.amount) === tmoSmart.match.amount ? { badge: tmoText(lang).badge } : {}) })) /* // LYCA-SKU-FIX-1024 // ULTRA-SMART-PREVENT-1024 // REFILL-PREVENT-TMO-1026 */}
+                plans={plans.map((p) => ({ price: p.price, highlight: ultraPlanLabel(carrierSlug, p.plan_id, goTileName(carrierSlug, isEs ? "es" : "en", p.highlight)), ...(ultraSmart.paused ? { unavailable: ultraHealthText("pause", lang) } : RP_P4_DEAD_AMOUNTS && isDeadAmount(deadList, carrierSlug, p.plan_id, p.amount) ? { unavailable: deadLabel(lang) } : {}), ...(tmoSmart.match && String(p.plan_id) === tmoSmart.match.plan_id && Number(p.amount) === tmoSmart.match.amount ? { badge: tmoText(lang).badge } : {}) })) /* // LYCA-SKU-FIX-1024 // ULTRA-SMART-PREVENT-1024 // REFILL-PREVENT-TMO-1026 */}
                 brandColor={bc}
                 onSelect={handlePlanPayNow}
                 popularIndex={Math.min(plans.length - 1, Math.floor(plans.length / 2))}
@@ -1051,12 +1043,11 @@ const GoLander = ({
 
           {showRange && (
             <div className="w-full max-w-[420px] mx-auto px-4 pb-24 sm:pb-8">
-              {carrierPaused && <p role="alert" data-testid="carrier-paused" className="mb-3 mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900 text-center">{pausedCarrierText(lang)}</p>}{/* EMERG-PAUSE-TMO-BOOST-ATT-1213 */}
               <div className="flex justify-center">{/* STICKY-CONSENT-CLEAR-1118: in-page Pay also on mobile, below consent (was hidden sm:flex) */}
                 <button
                   type="button"
                   onClick={handlePay}
-                  disabled={carrierPaused /* EMERG-PAUSE-TMO-BOOST-ATT-1213 */ || verifying || !rangeAmountValid || ultraSmart.paused || (ultraSmart.noHistory && !ultraSmart.acknowledged)} // ULTRA-SMART-PREVENT-1024
+                  disabled={verifying || !rangeAmountValid || ultraSmart.paused || (ultraSmart.noHistory && !ultraSmart.acknowledged)} // ULTRA-SMART-PREVENT-1024
                   className="h-[48px] px-14 rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-lg transition-colors active:scale-[0.97] inline-flex items-center justify-center gap-2"
                   style={bcFillStyle} // A11Y-WCAG-1201-D4
                 >
@@ -1083,7 +1074,7 @@ const GoLander = ({
               <button
                 type="button"
                 onClick={handlePay}
-                disabled={carrierPaused /* EMERG-PAUSE-TMO-BOOST-ATT-1213 */ || verifying || !rangeAmountValid || ultraSmart.paused || (ultraSmart.noHistory && !ultraSmart.acknowledged)} // ULTRA-SMART-PREVENT-1024
+                disabled={verifying || !rangeAmountValid || ultraSmart.paused || (ultraSmart.noHistory && !ultraSmart.acknowledged)} // ULTRA-SMART-PREVENT-1024
                 className="flex-[2] h-[46px] rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-sm transition-colors active:scale-[0.97] inline-flex items-center justify-center gap-2"
                 style={bcFillStyle} // A11Y-WCAG-1201-D4
               >

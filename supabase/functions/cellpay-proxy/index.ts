@@ -23,7 +23,6 @@ const API_BASE = "https://api.cellpay.us/api";
 const FALLBACK_DOMAIN = "www.cellpay.us";
 // Lovable preview/dev hosts that should always fall back to the production domain
 const FALLBACK_HOST_SUFFIXES = ["lovable.dev", "lovable.app", "lovableproject.com", "localhost"];
-const PAUSED_CARRIERS = ["tmobile", "tmobile-flexi", "t-mobile", "boost", "bmobile", "topup-at", "att", "at-t"]; const PAUSED_CARRIER_IDS = [43, 36, 3]; // EMERG-PAUSE-TMO-BOOST-ATT-1213 (undo: empty both lists)
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -3085,18 +3084,6 @@ serve(async (req) => {
     if (normalizeEndpoint(endpoint)?.segments.join("/") === "payments/plaid/exchange-token") {
       return guardRefusal(corsHeaders, 403, "not_allowed", method, endpoint, guardOrigin);
     }
-    { // EMERG-PAUSE-TMO-BOOST-ATT-1213: carrier pause guard, before plaid-v2, PayPal create-order, Klarna session and checkout/transaction; no CellPay call, no transaction log
-      const pauseEp = normalizeEndpoint(endpoint)?.segments.join("/") ?? ""; // EMERG-PAUSE-TMO-BOOST-ATT-1213
-      if (method.toUpperCase() === "POST" && (pauseEp === "checkout/transaction" || pauseEp === "payments/paypal/create-order" || pauseEp === "payments/klarna/session" || pauseEp.startsWith("plaid-v2"))) { // EMERG-PAUSE-TMO-BOOST-ATT-1213
-        const pauseBody = asRecord(body); // EMERG-PAUSE-TMO-BOOST-ATT-1213
-        const pauseRecs = [asRecord(payload), asRecord(pauseBody.payload), asRecord(pauseBody.pp_meta), asRecord(pauseBody.order)]; // EMERG-PAUSE-TMO-BOOST-ATT-1213
-        const pauseHit = pauseRecs.some((r) => [r.carrier_slug, r.carrierSlug, r.slug].some((v) => (typeof v === "string" || typeof v === "number") && PAUSED_CARRIERS.includes(String(v).trim().toLowerCase())) || [r.carrierId, r.carrier_id].some((v) => v !== undefined && v !== null && String(v).trim() !== "" && PAUSED_CARRIER_IDS.includes(Number(v)))); // EMERG-PAUSE-TMO-BOOST-ATT-1213
-        if (pauseHit) { // EMERG-PAUSE-TMO-BOOST-ATT-1213
-          const lang = pauseBody.lang; // EMERG-PAUSE-TMO-BOOST-ATT-1213
-          return new Response(JSON.stringify({ success: false, blocked: true, code: "CARRIER_PAUSED", message: lang === "es" ? "Los pagos para esta compañía no están disponibles temporalmente. Por favor, inténtelo más tarde." : "Payments for this carrier are temporarily unavailable. Please try again later." }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }); // EMERG-PAUSE-TMO-BOOST-ATT-1213
-        } // EMERG-PAUSE-TMO-BOOST-ATT-1213
-      } // EMERG-PAUSE-TMO-BOOST-ATT-1213
-    } // EMERG-PAUSE-TMO-BOOST-ATT-1213
     // [plaid v2] Pay by Bank steps 1-2 exist only as these two proxy actions (POST); nothing else under plaid-v2/ is served.
     const plaidV2Path = normalizeEndpoint(endpoint)?.segments.join("/") ?? "";
     if (plaidV2Path === "plaid-v2" || plaidV2Path.startsWith("plaid-v2/")) {

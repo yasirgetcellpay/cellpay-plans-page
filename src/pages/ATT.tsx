@@ -10,8 +10,6 @@ import { loadResolvedPlans, pickPlanForAmount, type ResolvedPlans } from "@/lib/
 import { applySeoHead } from "@/lib/seo";
 import { t, useLang } from "@/lib/i18n";
 import { a11yFill, a11yText } from "@/lib/a11yColor"; // A11Y-WCAG-1201-D4
-import { isCarrierPaused, pausedCarrierText } from "@/config/pausedCarriers"; // EMERG-PAUSE-TMO-BOOST-ATT-1213
-const attPaused = isCarrierPaused("topup-at", 3); // EMERG-PAUSE-TMO-BOOST-ATT-1213
 
 const plans = [
   { price: "$100", highlight: "Prepaid Refill" },
@@ -114,7 +112,6 @@ const ATT = () => {
   }, []);
 
   const goCheckout = (amt: number | string) => {
-    if (attPaused) return; // EMERG-PAUSE-TMO-BOOST-ATT-1213
     const amountNum = typeof amt === "number" ? amt : Number(amt);
     const picked = pickPlanForAmount(resolved, amountNum);
     // FN-1: same checkout hand-off as the working AT&T page (/topup-at.html): backend slug "topup-at", the AT&T Prepaid carrier id and
@@ -209,9 +206,8 @@ const ATT = () => {
             </p>
           )}
           <p className="text-[10px] sm:text-xs text-muted-foreground">Or select a plan below</p>
-          {attPaused && <p role="alert" data-testid="carrier-paused" className="mb-3 mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900 text-center">{pausedCarrierText(lang)}</p>}{/* EMERG-PAUSE-TMO-BOOST-ATT-1213 */}
           {amountValid && (
-            <button type="button" disabled={attPaused} /* EMERG-PAUSE-TMO-BOOST-ATT-1213 */ onClick={() => {
+            <button type="button" onClick={() => {
               if (isValid) {
                 goCheckout(amount);
               } else {
@@ -235,8 +231,7 @@ const ATT = () => {
             <input type="checkbox" checked={agreedTerms} onChange={(e) => setAgreedTerms(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-input" style={{ accentColor: BRAND }} />
             <span className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">Agree with AT&amp;T Product Policies and Sales.{" "}<a href="https://www.att.com/legal/terms.attWebsiteTermsOfUse.html" className="underline font-semibold" style={{ color: a11yText(BRAND) }}>View More</a></span>{/* A11Y-WCAG-1201-D4 */}
           </label>
-          {attPaused && <p role="alert" data-testid="carrier-paused" className="mb-3 mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900 text-center">{pausedCarrierText(lang)}</p>}{/* EMERG-PAUSE-TMO-BOOST-ATT-1213 */}
-          <button type="button" disabled={attPaused /* EMERG-PAUSE-TMO-BOOST-ATT-1213 */ || !isValid} onClick={() => goCheckout(amount)} className="w-full h-[44px] sm:h-[48px] rounded-lg hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground font-bold text-base sm:text-lg transition-colors active:scale-[0.97]" style={BRAND_FILL}>PAY NOW</button>{/* A11Y-WCAG-1201-D4 */}
+          <button type="button" disabled={!isValid} onClick={() => goCheckout(amount)} className="w-full h-[44px] sm:h-[48px] rounded-lg hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground font-bold text-base sm:text-lg transition-colors active:scale-[0.97]" style={BRAND_FILL}>PAY NOW</button>{/* A11Y-WCAG-1201-D4 */}
           <p className="text-center text-[10px] sm:text-xs text-muted-foreground mt-3">Secure payment. Your refill is sent directly to your phone. It can take up to 30 min for a refill to reflect on your account.</p>
         </div>
       </div>
