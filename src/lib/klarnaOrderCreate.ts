@@ -1,6 +1,6 @@
 import { outcomeOfError } from "./checkoutTimeout"; // KLARNA-ORDER-CREATE-HARDEN-1105
 import { isCcRefund } from "./loadTextPick"; // KLARNA-ORDER-CREATE-HARDEN-1105
-const codes = new Set(["BAD_PHONE", "CHARGE_UNCONFIRMED", "DUPLICATE", "DUP_CONFIRM", "IN_FLIGHT", "KLARNA_MIN_TOTAL", "MAYBE_PAID", "MAYBE_PAID_LOCK", "NAME_INVALID", "PLAN_GUARD", "REFILL_COOLDOWN", "RETRY_BLOCK", "RETRY_CAP", "RETRY_LATER", "RETRY_WAIT", "SESSION_PAID", "TMO_RETRY_24H", "ULTRA_CONFIRM", "ULTRA_PAUSED", "VZ_NOT_PREPAID"]); // KLARNA-ORDER-CREATE-HARDEN-1105
+const codes = new Set(["BAD_PHONE", "CARRIER_PAUSED", "CHARGE_UNCONFIRMED", "DUPLICATE", "DUP_CONFIRM", "IN_FLIGHT", "KLARNA_MIN_TOTAL", "MAYBE_PAID", "MAYBE_PAID_LOCK", "NAME_INVALID", "PLAN_GUARD", "REFILL_COOLDOWN", "RETRY_BLOCK", "RETRY_CAP", "RETRY_LATER", "RETRY_WAIT", "SESSION_PAID", "TMO_RETRY_24H", "ULTRA_CONFIRM", "ULTRA_PAUSED", "VZ_NOT_PREPAID"]); // KLARNA-ORDER-CREATE-HARDEN-1105 // EMERG-PAUSE-TMO-BOOST-ATT-1213
 const record = (v: unknown): Record<string, unknown> => v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {}; // KLARNA-ORDER-CREATE-HARDEN-1105
 const refunded = (v: unknown, depth = 0): boolean => depth <= 8 && !!v && typeof v === "object" && (record(v).refund_signal === true || Object.values(v).some(x => refunded(x, depth + 1))); // KLARNA-ORDER-CREATE-HARDEN-1105
 export function klarnaOrderResponseReason(value: unknown): string | null { // KLARNA-ORDER-CREATE-HARDEN-1105

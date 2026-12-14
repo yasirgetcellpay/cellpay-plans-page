@@ -1,4 +1,5 @@
 import { tmoCapMax, tmoCapBlocked, tmoCapMsg } from "@/lib/tmoCap"; // TMO-CAP-200-1022
+import { isCarrierPaused, pausedCarrierText } from "@/config/pausedCarriers"; // EMERG-PAUSE-TMO-BOOST-ATT-1213
 import { CarrierFooter } from "@/components/CarrierFooter";
 import { a11yFill, a11yText } from "@/lib/a11yColor"; // A11Y-WCAG-1201-D4
 const okGreen = a11yText("#55bb25"); // A11Y-WCAG-1201-D4: "✓" phone line on bg-card
@@ -304,6 +305,7 @@ const DynamicCarrier = ({
   // API-loaded state
   const [carrierName, setCarrierName] = useState(initialName);
   const [carrierId, setCarrierId] = useState(initialCarrierId);
+  const carrierPaused = isCarrierPaused(carrierSlug, carrierId); // EMERG-PAUSE-TMO-BOOST-ATT-1213
   const [showRange, setShowRange] = useState(false); // custom amount input from carrier_plans.rangePlan
   const [showFixedPlans, setShowFixedPlans] = useState(false); // fixed plan buttons from fixed_plans.rangePlan
   const [rangeMin, setRangeMin] = useState(5);
@@ -697,6 +699,7 @@ const DynamicCarrier = ({
 
   // Direct checkout from plan card "Pay Now" button (fixed_plans → use that plan's carrier id)
   const handlePlanPayNow = async (plan: { price: string; highlight: string }) => {
+    if (carrierPaused) return; // EMERG-PAUSE-TMO-BOOST-ATT-1213
     userAmountRef.current = true; // TMO-AMOUNT-FORCE-1031
     if (phoneDigits.length !== 10) {
       toast({ title: tr.phoneRequired, description: tr.phoneRequired, variant: "destructive" });
@@ -732,6 +735,7 @@ const DynamicCarrier = ({
   const { toast } = useToast();
 
   const handlePay = async () => {
+    if (carrierPaused) return; // EMERG-PAUSE-TMO-BOOST-ATT-1213
     setInlineError(null);
     if (phoneDigits.length !== 10) {
       const msg = tr.phoneRequired;
@@ -798,6 +802,7 @@ const DynamicCarrier = ({
   const ultraBFail = ultraBRes && !ultraBRes.ok ? (ultraBRes as { ok: false; status: number; message?: string }) : null; // ULTRA-MDN-1029
   const ultraBErr = ultraBFail || (ultraBOk && !ultraBOk.fixed.length && !ultraBOk.range.length) ? ultraVerifyText(lang) : null; // ULTRA-BPATH-FIX-1029
   const handleUltraBPay = async (plan: UltraMdnPlan, amt: number, lookup = ultraBOk) => { // ULTRA-BPATH-FIX-1029
+    if (carrierPaused) return; // EMERG-PAUSE-TMO-BOOST-ATT-1213
     if (verifying || ultraChecking) return; // ULTRA-BPATH-FIX-1029
     const validated = [...(lookup?.fixed ?? []), ...(lookup?.range ?? [])].find((p) => p.barcode === plan.barcode && p.planId === plan.planId); // ULTRA-BPATH-FIX-1029
     const selection = validated ? ultraSelection(validated, ultraMdn10, amt) : null; // ULTRA-BPATH-FIX-1029
@@ -1020,11 +1025,12 @@ const DynamicCarrier = ({
                       {amountMessage}
                     </p>
                   )}
+                  {carrierPaused && <p role="alert" data-testid="carrier-paused" className="mb-3 mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900 text-center">{pausedCarrierText(lang)}</p>}{/* EMERG-PAUSE-TMO-BOOST-ATT-1213 */}
                   {rangeAmountValid && (
                     <button
                       type="button"
                       onClick={handlePay}
-                      disabled={ultraChecking || verifying || rpPhoneBlock || ultraSmart.paused || (ultraSmart.noHistory && !ultraSmart.acknowledged) /* REFILL-PREVENT-1024 // ULTRA-SMART-PREVENT-1024 */} // ULTRA-BPATH-FIX-1029
+                      disabled={carrierPaused /* EMERG-PAUSE-TMO-BOOST-ATT-1213 */ || ultraChecking || verifying || rpPhoneBlock || ultraSmart.paused || (ultraSmart.noHistory && !ultraSmart.acknowledged) /* REFILL-PREVENT-1024 // ULTRA-SMART-PREVENT-1024 */} // ULTRA-BPATH-FIX-1029
                       className="mt-3 w-full h-10 sm:h-11 rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-sm sm:text-base transition-colors active:scale-[0.97] inline-flex items-center justify-center gap-2"
                       style={bcFillStyle} // A11Y-WCAG-1201-D4
                     >
@@ -1062,24 +1068,25 @@ const DynamicCarrier = ({
               {ultraSubscriber && <dl className="rounded-lg border border-border bg-muted px-3 py-2 text-xs sm:text-sm text-foreground mb-3 space-y-2">{/* ULTRA-UX-MAULIK-1105 */}
                 {[{ label: "Plan", value: ultraSubscriber.plan }, { label: lang === "es" ? "Estado" : "Status", value: ultraSubscriber.status }, { label: lang === "es" ? "Renovación" : "Renewal", value: ultraSubscriber.renewal }].map(({ label, value }) => value ? <div key={label} className="flex items-start justify-between gap-3"><dt className="shrink-0">{label}</dt><dd className="min-w-0 rounded-full border border-border bg-background px-2 py-0.5 text-xs text-right break-words">{value}</dd></div> : null)}{/* ULTRA-UX-MAULIK-1105 */}
               </dl>}{/* ULTRA-UX-MAULIK-1105 */}
-              {ultraBActive && ultraBOk && ultraBOk.fixed.map((p, index) => <Button key={p.barcode} variant={index === 0 ? "default" : "outline"} className="mb-2 h-auto min-h-11 w-full whitespace-normal text-left" disabled={ultraChecking || verifying || rpPhoneBlock || ultraSmart.paused} onClick={() => { if (p.amount !== undefined) void handleUltraBPay(p, p.amount); }}>{lang === "es" ? `Paga $${formatDollars(p.amount ?? 0)} por esta línea` : `Pay $${formatDollars(p.amount ?? 0)} for this line`}</Button>)} {/* ULTRA-UX-MAULIK-1105 */}
+              {ultraBActive && ultraBOk && ultraBOk.fixed.map((p, index) => <Button key={p.barcode} variant={index === 0 ? "default" : "outline"} className="mb-2 h-auto min-h-11 w-full whitespace-normal text-left" disabled={carrierPaused /* EMERG-PAUSE-TMO-BOOST-ATT-1213 */ || ultraChecking || verifying || rpPhoneBlock || ultraSmart.paused} onClick={() => { if (p.amount !== undefined) void handleUltraBPay(p, p.amount); }}>{lang === "es" ? `Paga $${formatDollars(p.amount ?? 0)} por esta línea` : `Pay $${formatDollars(p.amount ?? 0)} for this line`}</Button>)} {/* ULTRA-UX-MAULIK-1105 */}
               {ultraBActive && ultraBOk && ultraBOk.range.length > 0 && <section aria-label={lang === "es" ? "Agregar crédito a la billetera (opcional)" : "Add wallet credit (optional)"}>{/* ULTRA-UX-MAULIK-1105 */}
                 <h3 className="mt-4 text-xs font-medium text-muted-foreground">{lang === "es" ? "Agregar crédito a la billetera (opcional)" : "Add wallet credit (optional)"}</h3>{/* ULTRA-UX-MAULIK-1105 */}
               {ultraBActive && ultraBOk && ultraBOk.range.map((rp) => { const mn = rp.rangeMin ?? 0; const mx = rp.rangeMax ?? 0; const v = ultraRangeAmt[rp.barcode] ?? ""; /* ULTRA-MDN-1029: by barcode */ const n = Number(v); const okAmt = v !== "" && Number.isFinite(n) && n >= mn && n <= mx; return ( /* ULTRA-MDN-1029 */
                 <div key={`ur${rp.barcode}`} className="mt-3 rounded-lg border border-border bg-card p-3">{/* ULTRA-MDN-1029 */}
                   <p className="text-sm font-bold text-foreground mb-2">{rp.name || `$${mn} – $${mx}`}</p>{/* ULTRA-MDN-1029 */}
                   <input type="number" inputMode="decimal" step="0.01" min={mn} max={mx} value={v} placeholder={`$${mn} – $${mx}`} onChange={(e) => setUltraRangeAmt((cur) => ({ ...cur, [rp.barcode]: e.target.value }))} className="w-full h-10 rounded-lg border border-input bg-background px-3 text-sm" aria-label={rp.name || "amount"} />{/* // ULTRA-BPATH-FIX-1029 */}
-                  <button type="button" disabled={ultraChecking || verifying || !okAmt || rpPhoneBlock || ultraSmart.paused} onClick={() => void handleUltraBPay(rp, n)} className="mt-2 w-full h-10 rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-sm inline-flex items-center justify-center gap-2" style={{ backgroundColor: bc }}>{verifying && <Loader2 className="h-4 w-4 animate-spin" />}{ultraChecking ? ultraCheckingText(lang) : verifying ? tr.verifying : tr.payNow}</button>{/* ULTRA-MDN-1029 */} {/* // ULTRA-BPATH-FIX-1029 */}
+                  <button type="button" disabled={carrierPaused /* EMERG-PAUSE-TMO-BOOST-ATT-1213 */ || ultraChecking || verifying || !okAmt || rpPhoneBlock || ultraSmart.paused} onClick={() => void handleUltraBPay(rp, n)} className="mt-2 w-full h-10 rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-sm inline-flex items-center justify-center gap-2" style={{ backgroundColor: bc }}>{verifying && <Loader2 className="h-4 w-4 animate-spin" />}{ultraChecking ? ultraCheckingText(lang) : verifying ? tr.verifying : tr.payNow}</button>{/* ULTRA-MDN-1029 */} {/* // ULTRA-BPATH-FIX-1029 */}
                 </div> /* ULTRA-MDN-1029 */
               ); })}
               </section>}{/* ULTRA-UX-MAULIK-1105 */}
               {ultraBOk && <button type="button" className="mt-3 text-xs underline text-muted-foreground" onClick={() => setUltraShowAll((x) => !x)}>{ultraShowAll ? (lang === "es" ? "Ver los planes de este número" : "Show plans for this number") : (lang === "es" ? "Ver todos los planes de Ultra" : "Show all Ultra plans")}</button>}{/* ULTRA-MDN-1029 */}
             </div>
           )}
+          {carrierPaused && !showRange && <div className="max-w-[420px] mx-auto px-4"><p role="alert" data-testid="carrier-paused" className="mb-3 mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900 text-center">{pausedCarrierText(lang)}</p></div>}{/* EMERG-PAUSE-TMO-BOOST-ATT-1213 */}
           {/* Plan grid (fixed_plans) */}
           {showFixedPlans && plans.length > 0 && !ultraBActive /* ULTRA-MDN-1029 */ && (
             <PlanGrid
-              plans={(carrierSlug === "ultra-mobile" && (ultraChecking || verifying)) ? shownGrid.plans.map((plan) => ({ ...plan, unavailable: ultraCheckingText(lang) })) : ultraSmart.paused ? shownGrid.plans.map((plan) => ({ ...plan, unavailable: ultraHealthText("pause", lang) })) : shownGrid.plans} // ULTRA-SMART-PREVENT-1024 // ULTRA-BPATH-FIX-1029
+              plans={carrierPaused ? shownGrid.plans.map((plan) => ({ ...plan, unavailable: pausedCarrierText(lang) })) /* EMERG-PAUSE-TMO-BOOST-ATT-1213 */ : (carrierSlug === "ultra-mobile" && (ultraChecking || verifying)) ? shownGrid.plans.map((plan) => ({ ...plan, unavailable: ultraCheckingText(lang) })) : ultraSmart.paused ? shownGrid.plans.map((plan) => ({ ...plan, unavailable: ultraHealthText("pause", lang) })) : shownGrid.plans} // ULTRA-SMART-PREVENT-1024 // ULTRA-BPATH-FIX-1029
               brandColor={bc}
               onSelect={handlePlanPayNow}
               popularIndex={shownGrid.popular}
@@ -1100,12 +1107,13 @@ const DynamicCarrier = ({
                 {tr.confirmText}
               </span>
             </label>
+            {carrierPaused && <p role="alert" data-testid="carrier-paused" className="mb-3 mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900 text-center">{pausedCarrierText(lang)}</p>}{/* EMERG-PAUSE-TMO-BOOST-ATT-1213 */}
             {/* Desktop / tablet Pay button (mobile uses sticky bar below) */}
             <div className="hidden sm:flex justify-center">
               <button
                 type="button"
                 onClick={handlePay}
-                disabled={ultraChecking || verifying || !rangeAmountValid || rpPhoneBlock || ultraSmart.paused || (ultraSmart.noHistory && !ultraSmart.acknowledged) /* REFILL-PREVENT-1024 // ULTRA-SMART-PREVENT-1024 */} // ULTRA-BPATH-FIX-1029
+                disabled={carrierPaused /* EMERG-PAUSE-TMO-BOOST-ATT-1213 */ || ultraChecking || verifying || !rangeAmountValid || rpPhoneBlock || ultraSmart.paused || (ultraSmart.noHistory && !ultraSmart.acknowledged) /* REFILL-PREVENT-1024 // ULTRA-SMART-PREVENT-1024 */} // ULTRA-BPATH-FIX-1029
                 className="h-[48px] px-14 rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-lg transition-colors active:scale-[0.97] inline-flex items-center justify-center gap-2"
                 style={bcFillStyle} // A11Y-WCAG-1201-D4
               >
@@ -1134,7 +1142,7 @@ const DynamicCarrier = ({
               <button
                 type="button"
                 onClick={handlePay}
-                disabled={ultraChecking || verifying || !rangeAmountValid || rpPhoneBlock || ultraSmart.paused || (ultraSmart.noHistory && !ultraSmart.acknowledged) /* REFILL-PREVENT-1024 // ULTRA-SMART-PREVENT-1024 */} // ULTRA-BPATH-FIX-1029
+                disabled={carrierPaused /* EMERG-PAUSE-TMO-BOOST-ATT-1213 */ || ultraChecking || verifying || !rangeAmountValid || rpPhoneBlock || ultraSmart.paused || (ultraSmart.noHistory && !ultraSmart.acknowledged) /* REFILL-PREVENT-1024 // ULTRA-SMART-PREVENT-1024 */} // ULTRA-BPATH-FIX-1029
                 className="flex-[2] h-[46px] rounded-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-bold text-sm transition-colors active:scale-[0.97] inline-flex items-center justify-center gap-2"
                 style={bcFillStyle} // A11Y-WCAG-1201-D4
               >

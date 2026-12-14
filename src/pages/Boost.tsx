@@ -9,6 +9,7 @@ import { verifyPhone } from "@/services/apiWrapper";
 import { useToast } from "@/hooks/use-toast";
 import { loadResolvedPlans, pickPlanForAmount, type ResolvedPlans } from "@/lib/resolvePlanId";
 import { applySeoHead } from "@/lib/seo";
+import { isCarrierPaused, pausedCarrierText } from "@/config/pausedCarriers"; // EMERG-PAUSE-TMO-BOOST-ATT-1213
 
 const formatPhone = (value: string): string => {
   let raw = value.replace(/\D/g, ""); if (raw.length === 11 && raw.startsWith("1")) raw = raw.slice(1); if (raw.length >= 10 && raw.startsWith("1")) raw = raw.slice(1); const digits = raw.slice(0, 10);
@@ -46,6 +47,7 @@ const Boost = () => {
 
   const phoneDigits = phone.replace(/\D/g, "");
   const amountNum = amount ? parseInt(amount, 10) : 0;
+  const boostPaused = isCarrierPaused("boost", 36); // EMERG-PAUSE-TMO-BOOST-ATT-1213
   const isValid = phoneDigits.length === 10 && amountNum >= 5 && amountNum <= 250 && confirmed && agreedTerms;
 
   return (
@@ -93,8 +95,10 @@ const Boost = () => {
           <input type="checkbox" checked={agreedTerms} onChange={(e) => setAgreedTerms(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-input accent-[hsl(27,100%,50%)]" />
           <span className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">Agree with Boost Mobile Product Policies and Sales.{" "}<a href="https://www.boostmobile.com/about/legal/terms-conditions" className="text-[hsl(27,100%,50%)] underline font-semibold">View More</a></span>
         </label>
+        {boostPaused && <p role="alert" data-testid="carrier-paused" className="mb-3 mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900 text-center">{pausedCarrierText("en")}</p>}{/* EMERG-PAUSE-TMO-BOOST-ATT-1213 */}
         <div className="flex justify-center">
-          <button type="button" disabled={!isValid || verifying} onClick={async () => {
+          <button type="button" disabled={boostPaused /* EMERG-PAUSE-TMO-BOOST-ATT-1213 */ || !isValid || verifying} onClick={async () => {
+            if (boostPaused) return; // EMERG-PAUSE-TMO-BOOST-ATT-1213
             setVerifying(true);
             const verify = await verifyPhone("boost", phoneDigits);
             setVerifying(false);

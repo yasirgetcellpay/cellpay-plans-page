@@ -10,6 +10,7 @@ import { LegalBar } from "@/components/LegalBar";
 import { PaymentBar } from "@/components/PaymentBar";
 import { AccountDropdown } from "@/components/AccountDropdown";
 import { PaymentMethodPicker } from "@/components/PaymentMethodPicker"; // METHODS-VISIBILITY-1011
+import { isCarrierPaused, pausedCarrierText } from "@/config/pausedCarriers"; // EMERG-PAUSE-TMO-BOOST-ATT-1213
 import { useA11yFrameTitles } from "@/hooks/useA11yFrameTitles"; // A11Y-WCAG-1201 A5
 import { useState, useEffect, useRef, useCallback, useMemo, lazy, Suspense } from "react"; // CARRIER-ASSIST-1011
 import { flushSync } from "react-dom"; // DECLINE-ONETAP-1017
@@ -412,6 +413,7 @@ const Checkout = () => {
   const resumed = !routerState || !!routerState.resumed;
   const lang = useLang();
   const tr = t(lang);
+  const carrierPaused = isCarrierPaused(state?.carrierSlug, (state as unknown as Record<string, unknown> | null)?.carrierId as number | string | null | undefined); // EMERG-PAUSE-TMO-BOOST-ATT-1213
   // REFUNDED-STATE-1017: never charge a phone that isn't a valid 10-digit US number.
   const phone10 = normalizePhone(String(state?.phone || ""));
   const tmoFmtBad = tmoExchangeBad(state?.carrierSlug, phone10); // TMO-FORMAT-1121
@@ -1463,6 +1465,7 @@ const Checkout = () => {
         return actions.reject();
       },
       createOrder: async () => {
+        if (pausedStop()) throw new Error("__PP_BLOCKED__"); // EMERG-PAUSE-TMO-BOOST-ATT-1213
         if (ultraBarcodeMissing) { ultraRePick(); throw new Error("__PP_BLOCKED__"); } // ULTRA-BPATH-FIX-1029
         if (!phoneOk) { badPhoneGo(); throw new Error("__PP_BLOCKED__"); } // REFUNDED-STATE-1017
         ppFunnel("button_click");
@@ -1944,7 +1947,7 @@ const Checkout = () => {
     default: methodValid = true;
   }
 
-  const canSubmit = !ultraBarcodeMissing && agreedTerms && !submitting && !confirmingPay && // ULTRA-BPATH-FIX-1029
+  const canSubmit = !carrierPaused /* EMERG-PAUSE-TMO-BOOST-ATT-1213 */ && !ultraBarcodeMissing && agreedTerms && !submitting && !confirmingPay && // ULTRA-BPATH-FIX-1029
      isEmailValid && methodValid && (!autoPay || autoPayTerms) && !gpApPending /* GPAY-AP-STAY-1208: Fraud A2 */ && !ultraSmart.paused && !(ultraSmart.noHistory && !ultraSmart.acknowledged); // ULTRA-SMART-PREVENT-1024
 
   // A11Y-WCAG-1201-D2 B1: inline errors, DISPLAY ONLY (canSubmit / validateBeforeSubmit / handlePlaceOrder unchanged). Shown after a field is left or after a
@@ -2013,9 +2016,11 @@ const Checkout = () => {
     } catch { /* ignore */ }
     return msg;
   };
+  const pausedStop = (): boolean => { if (!carrierPaused) return false; setDeclineInfo(null); setRefundCard(false); setLoadReason(null); setShowNotChargedNote(false); setErrorMsg(pausedCarrierText(lang)); return true; }; // EMERG-PAUSE-TMO-BOOST-ATT-1213
   const handleResult = (raw: Record<string, unknown>) => {
     if (raw.code === "ULTRA_CONFIRM") { if (ultraSmart.paused) setErrorMsg(ultraHealthText("pause", lang)); return; } // ULTRA-SMART-PREVENT-1024
     if (raw.code === "ULTRA_PAUSED") { setDeclineInfo(null); setRefundCard(false); setLoadReason(null); setShowNotChargedNote(false); setErrorMsg(ultraHealthText("pause", lang)); return; } // ULTRA-SMART-PREVENT-1024
+    if (raw.code === "CARRIER_PAUSED") { setDeclineInfo(null); setRefundCard(false); setLoadReason(null); setShowNotChargedNote(false); setErrorMsg(String(raw.message || pausedCarrierText(lang))); return; } // EMERG-PAUSE-TMO-BOOST-ATT-1213
     if (raw.code === "VZ_NOT_PREPAID") { showVzBlock(paymentMethod); return; } // VZ-PREPAID-GUARD-1017: before success/decline side effects.
     if (raw.code === "TMO_RETRY_24H") { showTmoBlock(raw.retry_after); return; } // TMO-LOOKUP-1020
     // Unwrap double-nested { data: { data: { status, message, transactionId } } }
@@ -2093,6 +2098,7 @@ const Checkout = () => {
     return "";
   };
   const handleCard = async () => {
+    if (pausedStop()) return; // EMERG-PAUSE-TMO-BOOST-ATT-1213
     await fpReady();
     let carrierIdForCard = resolveCarrierId();
     if (!carrierIdForCard) {
@@ -2259,6 +2265,7 @@ const Checkout = () => {
   };
 
   const handlePlaid = async (relinked = false): Promise<void> => {
+    if (pausedStop()) return; // EMERG-PAUSE-TMO-BOOST-ATT-1213
     clearPlaidRef();
     const order = plaidOrder();
     const plaidConfig = checkoutConfig?.plaid as Record<string, unknown> | undefined;
@@ -2321,6 +2328,7 @@ const Checkout = () => {
 
   // ─── Google Pay ───
   const handleGooglePay = async () => {
+    if (pausedStop()) return; // EMERG-PAUSE-TMO-BOOST-ATT-1213
     if (gpApPending) return; // GPAY-AP-STAY-1208 rev2 (Fraud change 2): second guard, never a one-time Google Pay charge under a pending Auto Pay tick
     gpRecurringRef.current = false; // GPAY-AUTOPAY-1008
     const gpWantAutoPay = autoPay && autoPayTerms && googlePayRecurringOk;
@@ -2453,6 +2461,7 @@ const Checkout = () => {
 
   // ─── Apple Pay ───
   const handleApplePay = async () => {
+    if (pausedStop()) return; // EMERG-PAUSE-TMO-BOOST-ATT-1213
     console.log("[ApplePay] handleApplePay invoked");
     if (!window.ApplePaySession) {
       const msg = "Apple Pay is not available: window.ApplePaySession is undefined (use Safari on a supported Apple device).";
@@ -2661,6 +2670,7 @@ const Checkout = () => {
           try { session.completePayment({ status: session.STATUS_FAILURE }); } catch (e) { console.warn("[ApplePay] completePayment(failure) after the sheet closed", e); } // DUPCHARGE-1008
           // DUPCHARGE-FOLLOWUPS-1008: DUP_CONFIRM / IN_FLIGHT already opened our own dialog (submitTransaction wrapper): no error box.
           if (raw.code === "ULTRA_CONFIRM" || raw.code === "ULTRA_PAUSED") { if (raw.code === "ULTRA_PAUSED") setErrorMsg(ultraHealthText("pause", lang)); } // ULTRA-SMART-PREVENT-1024
+          else if (raw.code === "CARRIER_PAUSED") { setShowNotChargedNote(false); setDeclineInfo(null); setRefundCard(false); setLoadReason(null); setErrorMsg(String(raw.message || pausedCarrierText(lang))); } // EMERG-PAUSE-TMO-BOOST-ATT-1213
           else if (raw.code === "MAYBE_PAID" || raw.code === "MAYBE_PAID_LOCK") { showMaybePaid(raw.code === "MAYBE_PAID_LOCK"); } // DB-OUTAGE-TRACK-1017
           else if (raw.code === "BAD_PHONE") { /* REFUNDED-STATE-1017: wrapper already navigated */ }
           else if (raw.code === "RETRY_CAP" || raw.code === "RETRY_WAIT") { setShowNotChargedNote(false); setDeclineInfo(null); setRefundCard(false); setLoadReason(null); setErrorMsg(String(raw.message || "")); } // REFUND-RETRY-LATE-1018
@@ -2736,6 +2746,7 @@ const Checkout = () => {
   });
 
   const handleKlarna = async () => {
+    if (pausedStop()) return; // EMERG-PAUSE-TMO-BOOST-ATT-1213
     if (klarnaToken) {
       await fpReady();
       const result = await submitTransaction(buildKlarnaPayload(klarnaToken)) as Record<string, unknown>;
@@ -2853,6 +2864,7 @@ const Checkout = () => {
 
   // ─── Cash App (Pockyt) ───
   const handleCashApp = async () => {
+    if (pausedStop()) return; // EMERG-PAUSE-TMO-BOOST-ATT-1213
     // Build absolute return URL pointing back to this app
     const cashappReturnUrl = `${window.location.origin}/checkout/cashapp-return`;
 
@@ -2977,6 +2989,7 @@ const Checkout = () => {
   const apTapLog = () => { try { setTimeout(() => apEvtLog(autoPay && !autoPayTerms ? "tap_blocked_ap_terms" : !canSubmit || validateBeforeSubmit() ? "tap_blocked_other" : "tap_ok", "tap", apTapNRef, 5), 0); } catch { /* ignore */ } }; // AP-ATTACH-1210-A
   // ─── Main handler ───
   const handlePlaceOrder = async () => {
+    if (pausedStop()) return; // EMERG-PAUSE-TMO-BOOST-ATT-1213
     apTapLog(); // AP-ATTACH-1210-A
     setMerchCfgOffer(false); // AUTOPAY-MERCHCFG-1101
     if (ultraBarcodeMissing) { ultraRePick(); return; } // ULTRA-BPATH-FIX-1029
@@ -3116,6 +3129,7 @@ const Checkout = () => {
             <CarrierAssist lang={lang === "es" ? "es" : "en"} phone={String(state.phone || "")} carrierSlug={state.carrierSlug} brandColor={brandColor} onUse={(slug) => navigate(carrierPageTarget(lang, slug, state.phone, state.amount, location.search, location.hash))} />
           </Suspense>
 
+          {carrierPaused && <p role="alert" data-testid="carrier-paused" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-900">{pausedCarrierText(lang)}</p>}{/* EMERG-PAUSE-TMO-BOOST-ATT-1213 */}
           {/* METHODS-VISIBILITY-1011: wallet/primary method + "or pay with" + other methods, directly under the order summary. Presentation only. */}
           {/* VZ-PREPAID-GUARD-1017: larger amounts receive the same note above the payment choices. */}
           {isVerizonSlug(state.carrierSlug) && Number(state.amount) > VZ_NOTICE_MIN && <p data-testid="vz-prepaid-notice" role="note" className="rounded-lg border border-yellow-300 bg-yellow-50 text-yellow-900 text-xs p-3">{VZ_NOTE[lang === "es" ? "es" : "en"]}</p>}
@@ -3626,7 +3640,7 @@ const Checkout = () => {
                 aria-hidden={payBarShown || undefined}
                 tabIndex={payBarShown ? -1 : undefined}
                 type="button"
-                disabled={submitting} // A11Y-WCAG-1201-D2 B1: was disabled={!canSubmit && !klarnaFix}; now focusable + aria-disabled so the reason can be read (same submit rule)
+                disabled={submitting || carrierPaused /* EMERG-PAUSE-TMO-BOOST-ATT-1213 */} // A11Y-WCAG-1201-D2 B1: was disabled={!canSubmit && !klarnaFix}; now focusable + aria-disabled so the reason can be read (same submit rule)
                 aria-disabled={(!canSubmit && !klarnaFix) || undefined} // A11Y-WCAG-1201-D2 B1
                 aria-describedby={coReasonId} // A11Y-WCAG-1201-D2 B1
                 onMouseDown={(e) => { if (!canSubmit && !klarnaFix) e.preventDefault(); }} // A11Y-WCAG-1201-D2 B1-fix: a not-ready tap does not blur the field first, so no blur error shifts the button under the finger; onClick then shows all errors + focuses the first invalid field
@@ -3676,6 +3690,7 @@ const Checkout = () => {
           <button
             type="button"
             data-testid="checkout-bar-pay"
+            disabled={carrierPaused} // EMERG-PAUSE-TMO-BOOST-ATT-1213
             aria-disabled={!canSubmit}
             aria-describedby={coReasonId} // A11Y-WCAG-1201-D2 B1
             onClick={() => {

@@ -7,6 +7,8 @@ import tmobileLogo from "@/assets/tmobile-logo.svg";
 import { PaymentBar } from "@/components/PaymentBar";
 import { PlanGrid } from "@/components/PlanGrid";
 import { applySeoHead } from "@/lib/seo";
+import { isCarrierPaused, pausedCarrierText } from "@/config/pausedCarriers"; // EMERG-PAUSE-TMO-BOOST-ATT-1213
+const tmoPaused = isCarrierPaused("tmobile", 43); // EMERG-PAUSE-TMO-BOOST-ATT-1213
 
 const plans = [
   { price: "$100", highlight: "Prepaid Refill" },
@@ -85,8 +87,10 @@ const TMobile = () => {
               className="w-full h-10 sm:h-12 pl-10 sm:pl-11 pr-4 rounded-lg border border-input bg-background text-sm sm:text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:border-transparent text-center" style={{ "--tw-ring-color": BRAND } as React.CSSProperties} />
           </div>
           <p className="text-[10px] sm:text-xs text-muted-foreground">Or select a plan below</p>
+          {tmoPaused && <p role="alert" data-testid="carrier-paused" className="mb-3 mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900 text-center">{pausedCarrierText("en")}</p>}{/* EMERG-PAUSE-TMO-BOOST-ATT-1213 */}
           {amountNum >= 10 && amountNum <= 500 && (
-            <button type="button" onClick={() => {
+            <button type="button" disabled={tmoPaused} /* EMERG-PAUSE-TMO-BOOST-ATT-1213 */ onClick={() => {
+              if (tmoPaused) return; // EMERG-PAUSE-TMO-BOOST-ATT-1213
               if (isValid) {
                 navigate("/checkout", { state: { phone, amount, carrierSlug: "tmobile", carrierName: "T-Mobile", brandColor: BRAND } });
               } else {
@@ -109,8 +113,9 @@ const TMobile = () => {
           <input type="checkbox" checked={agreedTerms} onChange={(e) => setAgreedTerms(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-input" style={{ accentColor: BRAND }} />
           <span className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">Agree with T-Mobile Product Policies and Sales.{" "}<a href="https://www.t-mobile.com/terms-conditions" className="underline font-semibold" style={{ color: BRAND }}>View More</a></span>
         </label>
+        {tmoPaused && <p role="alert" data-testid="carrier-paused" className="mb-3 mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900 text-center">{pausedCarrierText("en")}</p>}{/* EMERG-PAUSE-TMO-BOOST-ATT-1213 */}
         <div className="flex justify-center">
-          <button type="button" disabled={!isValid} onClick={() => navigate("/checkout", { state: { phone, amount, carrierSlug: "tmobile", carrierName: "T-Mobile", brandColor: BRAND } })} className="h-[44px] sm:h-[48px] px-10 sm:px-14 rounded-lg hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground font-bold text-base sm:text-lg transition-colors active:scale-[0.97]" style={{ backgroundColor: BRAND }}>PAY NOW</button>
+          <button type="button" disabled={tmoPaused /* EMERG-PAUSE-TMO-BOOST-ATT-1213 */ || !isValid} onClick={() => { if (tmoPaused) return; navigate("/checkout", { state: { phone, amount, carrierSlug: "tmobile", carrierName: "T-Mobile", brandColor: BRAND } }); }} className="h-[44px] sm:h-[48px] px-10 sm:px-14 rounded-lg hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground font-bold text-base sm:text-lg transition-colors active:scale-[0.97]" style={{ backgroundColor: BRAND }}>PAY NOW</button>
         </div>
         <p className="text-center text-[10px] sm:text-xs text-muted-foreground mt-3">Secure payment. Instant refill sent directly to your phone.</p>
       </div>
