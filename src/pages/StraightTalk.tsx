@@ -12,6 +12,7 @@ import { applySeoHead } from "@/lib/seo";
 import { useLang } from "@/lib/i18n"; // ES-ST-CHECKOUT-ROUTE-1129
 import { ST_ORG_TITLE, ST_ORG_DESC, ST_ORG_H1, ST_ORG_INTRO, ST_ORG_UPDATED, ST_ORG_FAQ_TITLE, ST_ORG_FAQS } from "../content/straightTalkOrganic"; // ST-ORGANIC-1119
 import { useEmailPrefill } from "@/hooks/useEmailPrefill"; // ST-PREFILL-1018
+import { billPageByPath } from "@/content/billCarrierSeo"; // ST-ES-FAQ-1213
 
 const brandColor = "hsl(72,74%,44%)";
 
@@ -231,6 +232,11 @@ const StraightTalk = () => {
           {/* // ST-ORGANIC-1119 */}{ST_ORG_FAQS.map(({ q, a }) => <div key={q} className="mb-4"><h3 className="font-bold">{q}</h3><p className="text-sm text-muted-foreground mt-1">{a}</p></div>)}
         </section> // ST-ORGANIC-1119
       )}{/* // ST-ORGANIC-1119 */}
+      {typeof window !== "undefined" && window.location.pathname.startsWith("/es") && (() => { // ST-ES-FAQ-1213
+        const bill = billPageByPath("/es/straight-talk.html"); // ST-ES-FAQ-1213
+        if (!bill || !bill.faqs || !bill.faqs.length) return null; // ST-ES-FAQ-1213
+        return <section className="max-w-3xl mx-auto px-4 sm:px-6 py-8 text-left" data-st-es-faq="1"><h2 className="text-xl font-extrabold text-foreground mb-4">{bill.faqTitle}</h2>{bill.faqs.map(({ q, a }) => <div key={q} className="mb-4"><h3 className="font-bold">{q}</h3><p className="text-sm text-muted-foreground mt-1">{a}</p></div>)}</section>; // ST-ES-FAQ-1213
+      })()}{/* // ST-ES-FAQ-1213 */}
       <PaymentBar />
       </main>{/* A11Y-WCAG-1201 A2: PaymentBar inside main (region) */}
       <CarrierFooter brandColor={brandColor} carrierName="Straight Talk" />

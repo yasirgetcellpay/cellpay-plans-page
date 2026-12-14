@@ -1731,6 +1731,7 @@ const htmlAliasPlugin = (): Plugin => ({
     // SPEED-WWW-1008: Straight Talk (StraightTalk.tsx; /es shows the same English page) first screen = nav + H1 bar + phone box,
     // then a full-height blank until React renders (plans load into that space). Same classes/copy as StraightTalk.tsx; keep in sync.
     const STRAIGHT_TALK_SHELLS = new Set<string>(["straight-talk.html", "es/straight-talk.html"]);
+    const stEsFaqHtml = (): string => { const bill = billPageByPath("/es/straight-talk.html"); if (!bill || !bill.faqs || !bill.faqs.length) return ""; return `<section class="max-w-3xl mx-auto px-4 sm:px-6 py-8 text-left" data-st-es-faq="1"><h2 class="text-xl font-extrabold text-foreground mb-4">${escAttr(bill.faqTitle)}</h2>` + bill.faqs.map(({ q, a }) => `<div class="mb-4"><h3 class="font-bold">${escAttr(q)}</h3><p class="text-sm text-muted-foreground mt-1">${escAttr(a)}</p></div>`).join("") + `</section>`; }; // ST-ES-FAQ-1213
     const straightTalkFirstScreen = (isEs: boolean): string | null => { // BILLPAY-ST-SHELL-H1-1025
       const logo = goAssetUrl("straight-talk-logo.svg");
       if (!logo) return null;
@@ -1756,7 +1757,7 @@ const htmlAliasPlugin = (): Plugin => ({
         `<p class="text-[10px] sm:text-xs text-muted-foreground">Enter the phone number you want to recharge</p>` +
         `</div></div>` +
         `<div class="min-h-screen"></div>` +
-        (!isEs ? stOrgHtml() : "") + // ST-ORGANIC-1119
+        (!isEs ? stOrgHtml() : stEsFaqHtml()) + // ST-ORGANIC-1119 // ST-ES-FAQ-1213
         `</div></div>`
       );
     };

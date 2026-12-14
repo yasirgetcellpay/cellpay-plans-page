@@ -134,9 +134,9 @@ const tmobileFaqs = (lang: BillLang): BillFaq[] => lang === "es" ? [ // BILLPAY-
 const straightTalkFaqs = (lang: BillLang): BillFaq[] => lang === "es" ? [ // BILLPAY-STRAIGHTTALK-1025
   { q: "¿Cómo pago mi factura de Straight Talk en línea?", a: "Ingrese el número de teléfono de Straight Talk, elija su plan y pague. No necesita una cuenta." }, // BILLPAY-STRAIGHTTALK-1025
   { q: "¿Puedo pagar mi factura de Straight Talk sin iniciar sesión?", a: "Sí. Solo necesita el número de teléfono." }, // BILLPAY-STRAIGHTTALK-1025
-  { q: "¿Puedo pagar la línea de Straight Talk de otra persona?", a: "Sí. Ingrese su número de Straight Talk y revíselo bien antes de pagar." }, // BILLPAY-STRAIGHTTALK-1025
+  { q: "¿Puedo pagar la línea de Straight Talk de otra persona?", a: "Sí. Ingrese el número de Straight Talk de esa persona y revíselo bien antes de pagar." }, // BILLPAY-STRAIGHTTALK-1025 // ST-ES-FAQ-1213
   { q: "¿Puedo pagar con Apple Pay o con tarjeta?", a: `Sí. ${methodsLong("es")}` }, // BILLPAY-STRAIGHTTALK-1025
-  { q: "¿Cuándo se aplica mi pago?", a: "Por lo general en pocos minutos. Recibe una confirmación en pantalla y por correo electrónico." }, // BILLPAY-STRAIGHTTALK-1025
+  { q: "¿Cuándo se aplica mi pago?", a: "Por lo general en pocos minutos, pero puede tardar hasta 30 minutos en aparecer en su cuenta. Recibe una confirmación en pantalla y por correo electrónico." }, // BILLPAY-STRAIGHTTALK-1025 // ST-ES-FAQ-1213
   { q: "¿Funciona para los planes de 30 días de Straight Talk?", a: "Sí. Elija un plan de la lista en esta página. Verá el monto antes de pagar." }, // BILLPAY-STRAIGHTTALK-1025
 ] : ST_ORG_FAQS; // ST-ORGANIC-1119
 
