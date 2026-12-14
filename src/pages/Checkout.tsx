@@ -524,6 +524,7 @@ const Checkout = () => {
   const [gpGate, setGpGate] = useState<GpGateLike>(null); // GPAY-AUTOPAY-1008: gpay_autopay_check answer (offer stage) // GPAY-AP-LOG-1208: + to (timed out)
   const [gpApPending, setGpApPending] = useState(false); // GPAY-AP-STAY-1208: visible pending Auto Pay tick while gpay_autopay_check answers
   const [gpApUnavail, setGpApUnavail] = useState(false); // GPAY-AP-STAY-1208: "Auto Pay isn't available with Google Pay for this payment" note
+  const [gpApNeedEmail, setGpApNeedEmail] = useState(false); // GPAY-AP-1214: the customer's own tick, made before any email was typed; kept (never blocks paying) until the check can run
   const [gpEmailCommitted, setGpEmailCommitted] = useState(""); // GPAY-AP-STAY-1208: email the check runs with (blur, not every keystroke)
   const [gpApHold, setGpApHold] = useState(false); // GPAY-AP-STAY-1208 rev2: keep the Auto Pay terms area in place from a pending tick until the next tap (no late layout shift)
   const [gpayApDropped, setGpayApDropped] = useState<string | null>(null); // SPEC-GPAY-AP-SURFACE-1029
@@ -921,6 +922,7 @@ const Checkout = () => {
   const gpPhone = state ? normalizePhone(String(state.phone || "")) : "";
   const gpEmail = cleanEmail(email); // DECLINE-RECOVERY-1014
   const gpEmailOk = gpEmail.length > 0 && gpEmail.includes("@") && gpEmail.includes(".");
+  const gpEmailOkRef = useRef(gpEmailOk); gpEmailOkRef.current = gpEmailOk; // GPAY-AP-1214: read by the 4 s fallback timer
   useEffect(() => { // GPAY-AP-STAY-1208: Google Pay selected with a valid email already typed = commit it so the check can start
     if (paymentMethod === "googlepay" && gpEmailOk) setGpEmailCommitted(gpEmail);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -947,10 +949,18 @@ const Checkout = () => {
   }, [paymentMethod, gpEmail, gpEmailCommitted]);
   useEffect(() => { // GPAY-AP-STAY-1208: short fallback so a pending tick can never block paying for long
     if (!gpApPending) return; // GPAY-AP-STAY-1208 rev2b: runs from the tick itself (was: only once the email was committed, which never happened without a blur)
-    const t = setTimeout(() => { setGpApPending(false); setGpApUnavail(true); apTickLogRef.current("unavailable"); /* GPAY-AP-STAY-1208 rev2: fallback end, gate word as it is now */ }, GP_PENDING_MAX_MS);
+    const t = setTimeout(() => { setGpApPending(false); if (gpEmailOkRef.current) setGpApUnavail(true); else setGpApNeedEmail(true); /* GPAY-AP-1214: no email yet = keep the tick for the email, not "not available" */ apTickLogRef.current("unavailable"); /* GPAY-AP-STAY-1208 rev2: fallback end, gate word as it is now */ }, GP_PENDING_MAX_MS);
     return () => clearTimeout(t);
   }, [gpApPending]);
   useEffect(() => { if (paymentMethod !== "googlepay" || googlePayRecurringOk) setGpApUnavail(false); }, [paymentMethod, googlePayRecurringOk]); // GPAY-AP-STAY-1208
+  useEffect(() => { // GPAY-AP-1214 rev2: a tick kept for the email goes back to the normal pending tick (check runs now, PLACE ORDER waits for it) as soon as a valid email is typed
+    if (!gpApNeedEmail) return;
+    if (paymentMethod !== "googlepay") { setGpApNeedEmail(false); return; }
+    if (!gpEmailOk) return;
+    setGpApNeedEmail(false); setGpApUnavail(false); setGpApPending(true); setGpApHold(true);
+    if (gpEmail !== gpEmailCommitted) setGpEmailCommitted(gpEmail);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gpApNeedEmail, paymentMethod, gpEmailOk, gpEmail, gpEmailCommitted]);
   const gpApCopy = GP_AP_COPY[lang === "es" ? "es" : "en"]; // GPAY-AP-STAY-1208
   const gpSlotOn = paymentMethod === "googlepay" && googlePayRecurringCfg !== false; // GPAY-AP-STAY-1208 rev2: Google Pay Auto Pay layout slots are reserved
   const gpApTermsHold = gpSlotOn && (gpApPending || gpApHold) && !(autoPayMethodOk && autoPay); // GPAY-AP-STAY-1208 rev2: terms area shown (disabled) while pending, kept until the next tap
@@ -988,9 +998,11 @@ const Checkout = () => {
     } else if (a.kind === "set") {
       if (a.value) apTickLog("stayed");
       setAutoPay(a.value); setGpApUnavail(false); if (a.value) setGpApHold(false); // GPAY-AP-STAY-1208 rev2
+      if (!a.value) setGpApNeedEmail(false); // GPAY-AP-1214
     } else if (a.kind === "pending") {
       apTickLog("pending");
       setGpApUnavail(false); setGpApPending(true); setGpApHold(true); // GPAY-AP-STAY-1208 rev2
+      setGpApNeedEmail(false); // GPAY-AP-1214
       if (gpEmailOk && gpEmail !== gpEmailCommitted) setGpEmailCommitted(gpEmail);
     } else if (a.kind === "unavailable") {
       apTickLog("unavailable");
@@ -2324,7 +2336,7 @@ const Checkout = () => {
     if (gpApPending) return; // GPAY-AP-STAY-1208 rev2 (Fraud change 2): second guard, never a one-time Google Pay charge under a pending Auto Pay tick
     gpRecurringRef.current = false; // GPAY-AUTOPAY-1008
     const gpWantAutoPay = autoPay && autoPayTerms && googlePayRecurringOk;
-    const gpApAtClick = { ticked: autoPay, stashedTick: autoPayChoiceRef.current?.autoPay === true, gate: gpGate }; // GPAY-AP-LOG-1208
+    const gpApAtClick = { ticked: autoPay || gpApNeedEmail, stashedTick: autoPayChoiceRef.current?.autoPay === true, gate: gpGate }; // GPAY-AP-LOG-1208
     const gpRun = ++gpRunRef.current; // GPAY-CLICK-1011
     try {
       await loadGpay(); // GPAY-LAZY-1014: shared promise; a tap before pay.js is ready waits here (button stays in its loading state)
@@ -3484,7 +3496,7 @@ const Checkout = () => {
 
                 {/* AUTOPAY-VISIBLE-1013: the Auto Pay box shows for every payment method; ticking it on a non-Auto Pay method switches to one that supports it */}
                 <label className="flex items-start gap-3 cursor-pointer">
-                  <input type="checkbox" checked={autoPay || gpApPending} aria-describedby="co-autopay-offer" onChange={(e) => onAutoPayTick(e.target.checked)} // AUTOPAY-VISIBLE-1013 // GPAY-AP-LOG-1208 // GPAY-AP-STAY-1208: onAutoPayTick (legacy branch = previous code)
+                  <input type="checkbox" checked={autoPay || gpApPending || gpApNeedEmail} aria-describedby="co-autopay-offer" onChange={(e) => onAutoPayTick(e.target.checked)} // AUTOPAY-VISIBLE-1013 // GPAY-AP-LOG-1208 // GPAY-AP-STAY-1208: onAutoPayTick (legacy branch = previous code)
                     className="mt-0.5 h-5 w-5 shrink-0 rounded border-input" style={{ accentColor: brandTxt }} />
                   <span id="co-autopay-offer" data-testid="autopay-offer" className="flex-1 text-sm leading-snug rounded-lg border-2 px-3 py-3 -mt-1 shadow-sm" style={{ borderColor: brandColor, backgroundColor: `color-mix(in srgb, ${brandColor} 7%, transparent)` }}>{/* AUTOPAY-PUSH-1012: more visible, still unticked by default */}
                     <span data-testid="autopay-offer-badge" className="inline-block mb-1 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white" style={{ backgroundColor: brandFillA.bg, color: brandFillA.fg }}>{apCopy.offerBadge}</span>
@@ -3497,6 +3509,7 @@ const Checkout = () => {
                     {gpSlotOn && (
                       <span data-testid="autopay-gpay-status" role="status" aria-live="polite" className="block text-xs mt-1" style={{ minHeight: "3rem" }}>{/* GPAY-AP-STAY-1208 rev2: one fixed-height slot (3 lines, longest copy = ES note at 360 px) */}
                         {gpApPending ? <span data-testid="autopay-gpay-pending" className="block font-semibold" style={{ color: brandTxt }}>{gpApCopy.pending}</span>
+                          : gpApNeedEmail ? <span data-testid="autopay-gpay-needemail" className="block font-semibold" style={{ color: brandTxt }}>{gpApCopy.needEmail}</span>
                           : gpApUnavail ? <span data-testid="autopay-gpay-unavailable" className="block text-foreground">{gpApCopy.unavailable}</span> : null}
                       </span>
                     )}{/* GPAY-AP-STAY-1208 */}

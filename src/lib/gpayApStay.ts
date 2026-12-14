@@ -9,10 +9,12 @@ export const GP_AP_COPY = {
   en: {
     pending: "Checking Auto Pay for Google Pay…",
     unavailable: "Auto Pay isn't available with Google Pay for this payment. You'll be charged one time only.",
+    needEmail: "Enter your email above to turn on Auto Pay with Google Pay.", // GPAY-AP-1214
   },
   es: {
     pending: "Verificando el pago automático para Google Pay…",
     unavailable: "El pago automático no está disponible con Google Pay para este pago. Se le cobrará solo una vez.",
+    needEmail: "Escriba su correo electrónico arriba para activar el pago automático con Google Pay.", // GPAY-AP-1214
   },
 } as const;
 
