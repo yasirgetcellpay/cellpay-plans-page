@@ -2113,6 +2113,37 @@ const htmlAliasPlugin = (): Plugin => ({
       }
     };
 
+    // HOME-JS-1215: same after-first-paint asset loader as CRICKET-LCP-1020, for dist/index.html (home "/").
+    // dist/index.html is also the fallback file for /checkout, order confirmation, /index.html and unknown paths:
+    // on any path other than "/" the loader loads the app at once. Anything unexpected returns the file unchanged.
+    const homeAfterPaint1215 = (shell: string): string => {
+      try {
+        const head = shell.match(/<head\b[^>]*>[\s\S]*?<\/head>/i);
+        if (!head || !/<\/body>/i.test(shell)) return shell;
+        const attributes = (tag: string): [string, string][] =>
+          Array.from(tag.replace(/^<\w+\b|\/?>(?:<\/script>)?$/gi, "").matchAll(/([^\s=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g), m => [m[1], m[2] ?? m[3] ?? m[4] ?? ""]);
+        const value = (attrs: [string, string][], name: string) => attrs.find(([key]) => key.toLowerCase() === name)?.[1];
+        const entries = Array.from(head[0].matchAll(/<script\b[^>]*>\s*<\/script>/gi))
+          .filter(([tag]) => {
+            const attrs = attributes(tag);
+            return value(attrs, "type") === "module" && /^\/assets\/index-[^/]+\.js$/.test(value(attrs, "src") ?? "");
+          });
+        if (entries.length !== 1) return shell;
+        const entry = entries[0][0];
+        const preloads = Array.from(head[0].matchAll(/<link\b[^>]*>/gi))
+          .map(([tag]) => tag).filter(tag => value(attributes(tag), "rel") === "modulepreload");
+        if (preloads.some(tag => !value(attributes(tag), "href"))) return shell;
+        const assets = [...preloads.map(tag => ["link", attributes(tag)]), ["script", attributes(entry)]];
+        const data = JSON.stringify(assets).replace(/</g, "\\u003c");
+        const loader = `<script>/* HOME-JS-1215 */(function(){var done=false;function load(){if(done)return;done=true;${data}.forEach(function(asset){var el=document.createElement(asset[0]);asset[1].forEach(function(attr){el.setAttribute(attr[0],attr[1]);});el.crossOrigin='';document.head.appendChild(el);});}if(location.pathname!=="/"){load();return}requestAnimationFrame(function(){setTimeout(load,0)});setTimeout(load,300);})();</script>`;
+        let deferredHead = head[0].replace(entry, "");
+        for (const tag of preloads) deferredHead = deferredHead.replace(tag, "");
+        return shell.replace(head[0], () => deferredHead).replace(/<\/body>/i, () => `${loader}</body>`);
+      } catch {
+        return shell;
+      }
+    };
+
     const renderHtml = (route: string): string => {
       const meta = buildMeta(route);
       const url = `/${route.replace(/\/index\.html$/, "/")}`; // relative: resolves to whichever host serves the file
@@ -2384,7 +2415,7 @@ const htmlAliasPlugin = (): Plugin => ({
         const homeHead = `  ${seoHeadLinks("/", true)}\n  </head>`;
         fs.writeFileSync(
           indexPath,
-          html.replace(/<div id="root"><\/div>/i, () => homeScreen).replace(/<\/head>/i, () => homeHead),
+          homeAfterPaint1215(html.replace(/<div id="root"><\/div>/i, () => homeScreen).replace(/<\/head>/i, () => homeHead)), // HOME-JS-1215
         );
       }
     } catch {
