@@ -429,7 +429,7 @@ export const BILL_PAGES: BillPage[] = [
     securePayment: "Pago seguro. Su recarga se envía directamente a su teléfono.", // BILLPAY-TOTALWIRELESS-1026
     faqTitle: "Preguntas frecuentes", // BILLPAY-TOTALWIRELESS-1026
     faqs: totalWirelessFaqs("es"), // BILLPAY-TOTALWIRELESS-1026
-    guide: ["/es/como-pagar/total-wireless", "Pagar factura Total Wireless"], // BILLPAY-TITLES-P1-1105
+    guide: ["/es/como-pagar/total-wireless", "Cómo pagar Total Wireless como invitado (sin cuenta)"], // BILLPAY-TITLES-P1-1105 // TW-HOWTO-AF-1213
     more: [["/es/paga-tu-factura", "Pague su factura de celular"], ["/es/tmobile-flexi.html", "Pague su factura de T-Mobile Prepago"], ["/es/straight-talk.html", "Pague su factura de Straight Talk"]], // BILLPAY-TOTALWIRELESS-1026 // ORGANIC-ES-BILLPAY-TW-TMO-1027 // INLINKS-1210
     faqOnly: true, // BILLPAY-TOTALWIRELESS-1026
   }, // BILLPAY-TOTALWIRELESS-1026
@@ -444,7 +444,7 @@ export const BILL_PAGES: BillPage[] = [
     securePayment: "Secure payment. Your refill is sent directly to your phone.", // BILLPAY-TOTALWIRELESS-1026
     faqTitle: "Common questions", // BILLPAY-TOTALWIRELESS-1026
     faqs: totalWirelessFaqs("en"), // BILLPAY-TOTALWIRELESS-1026
-    guide: ["/how-to-pay/total-wireless", "Total Wireless bill pay"], // BILLPAY-TITLES-P1-1105
+    guide: ["/how-to-pay/total-wireless", "How to pay Total Wireless as a guest (no login)"], // BILLPAY-TITLES-P1-1105 // TW-HOWTO-AF-1213
     more: [["/pay-your-phone-bill", "Pay your phone bill"]], // BILLPAY-TOTALWIRELESS-1026
     faqOnly: true, // BILLPAY-TOTALWIRELESS-1026
   }, // BILLPAY-TOTALWIRELESS-1026
