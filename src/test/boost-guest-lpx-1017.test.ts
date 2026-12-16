@@ -48,7 +48,7 @@ describe("BOOST-GUEST-LPX-1017", () => {
   it("gives Tracfone the Refill & Bill Pay ad-lander copy in English only", () => { // SPEC-TRACFONE-LPX-1212
     expect(goLpxForCarrier("tracfone", "en")).toEqual({
       h1: "Tracfone Refill & Bill Pay Online",
-      subline: "Refill Tracfone or add airtime with just the phone number. No login. Pay for yourself or someone else.",
+      subline: "Tracfone refill with just the phone number. No login. Add airtime or pay for yourself or someone else.",
       title: "Tracfone Refill Online – Pay Your Tracfone Bill | CellPay",
     });
     expect(goLpxForCarrier("tracfone", "es")).toEqual({

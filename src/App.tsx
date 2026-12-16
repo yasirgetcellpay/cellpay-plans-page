@@ -1500,7 +1500,7 @@ const App = () => (
               logo={tracfoneLogo}
               h1="Pay Your Tracfone Bill Online"
               title="Tracfone Refill Online – Pay Your Tracfone Bill | CellPay"
-              description="Tracfone refill online: pay your Tracfone bill or add airtime. No login. Pay for anyone. Enter the phone number, pick a plan, pay. Low service fee shown before you pay."
+              description="Tracfone refill online with just the phone number. No login. Add airtime or pay your Tracfone bill for you or anyone."
             />
           }
         />
@@ -1515,7 +1515,7 @@ const App = () => (
               logo={tracfoneLogo}
               h1="Pay Your Tracfone Bill Online"
               title="Tracfone Refill Online – Pay Your Tracfone Bill | CellPay"
-              description="Tracfone refill online: pay your Tracfone bill or add airtime. No login. Pay for anyone. Enter the phone number, pick a plan, pay. Low service fee shown before you pay."
+              description="Tracfone refill online with just the phone number. No login. Add airtime or pay your Tracfone bill for you or anyone."
             />
           }
         />
