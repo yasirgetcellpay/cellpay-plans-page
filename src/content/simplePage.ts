@@ -9,7 +9,7 @@ export type SimpleLang = "en" | "es";
 
 export const SIMPLE_META: Record<SimpleLang, { title: string; description: string }> = {
   en: {
-    title: "Simple Mobile Bill Pay & Refill — Pay Online, No Login | CellPay",
+    title: "Simple Mobile Bill Pay & Refill as a Guest, No Login | CellPay",
     description: `Pay your Simple Mobile bill or refill online as a guest. Enter the 10-digit number, pick your plan, pay by ${joinMethods(["card", "Apple Pay", "Google Pay"], "en", "or")}. Fee shown before you pay.`,
   },
   es: {
@@ -20,7 +20,7 @@ export const SIMPLE_META: Record<SimpleLang, { title: string; description: strin
 
 /** 2-sentence answer under the plan buttons. */
 export const SIMPLE_ANSWER: Record<SimpleLang, string> = {
-  en: "To pay a Simple Mobile bill on CellPay, enter the 10-digit Simple Mobile number, tap your plan and pay. You don't need a Simple Mobile login or a CellPay account, and you can pay for someone else's line.",
+  en: "To pay a Simple Mobile bill as a guest on CellPay, enter the 10-digit Simple Mobile number, tap your plan and pay. You don't need a Simple Mobile login or a CellPay account, and you can pay for someone else's line.",
   es: "Para pagar Simple Mobile en CellPay, escriba el número de Simple Mobile de 10 dígitos, toque su plan y pague. No necesita usuario de Simple Mobile ni cuenta de CellPay, y puede pagar la línea de otra persona.",
 };
 
@@ -124,7 +124,7 @@ export const simpleJsonLd = (lang: SimpleLang): string => {
         about: { "@type": "Thing", name: "Simple Mobile" },
         publisher: { "@id": "https://www.cellpay.us/#organization" },
         inLanguage: lang === "es" ? "es-US" : "en-US",
-        dateModified: "2026-10-09",
+        dateModified: lang === "es" ? "2026-10-09" : "2026-12-17", // S1-GUEST-REFRESH-1216: EN only; /es/s1.html stays 2026-10-09
       },
       {
         "@type": "BreadcrumbList",
