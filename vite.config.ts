@@ -858,8 +858,8 @@ const htmlAliasPlugin = (): Plugin => ({
       "go/cricket/index.html": { title: "Pay Your Cricket Bill as a Guest | CellPay", description: "Pay your Cricket Wireless bill as a guest. Enter the phone number, pick a plan, pay. Low service fee shown before you pay." },
       "go/att/index.html": { title: "AT&T Prepaid Pay My Bill – Pay Online, No Login | CellPay", description: "AT&T Prepaid pay my bill online: enter the phone number, pick the amount, pay. No login. Service fee shown before you pay." }, // TMO-ATT-LPX-1018 // SPEC-ATT-GO-LP-1030
       // GO-ES-ST Batch A
-      "go/straight-talk.html": { title: "Pay Your Straight Talk Bill Online | CellPay", description: "Pay your Straight Talk bill online. Enter the phone number, pick a plan, pay. No login. Low service fee shown before you pay." },
-      "go/straight-talk/index.html": { title: "Pay Your Straight Talk Bill Online | CellPay", description: "Pay your Straight Talk bill online. Enter the phone number, pick a plan, pay. No login. Low service fee shown before you pay." },
+      "go/straight-talk.html": { title: "Pay Your Straight Talk Bill Online | CellPay", description: "Add airtime or pay your Straight Talk bill online. Just the phone number, no login. Pay for yourself or anyone." },
+      "go/straight-talk/index.html": { title: "Pay Your Straight Talk Bill Online | CellPay", description: "Add airtime or pay your Straight Talk bill online. Just the phone number, no login. Pay for yourself or anyone." },
       "es/go/straight-talk.html": { title: "Pague Straight Talk en línea | CellPay", description: "Pague su Straight Talk en línea. Sin cuenta. Escriba el número, elija el plan y pague. Cargo por servicio bajo, mostrado antes de pagar." },
       "es/go/straight-talk/index.html": { title: "Pague Straight Talk en línea | CellPay", description: "Pague su Straight Talk en línea. Sin cuenta. Escriba el número, elija el plan y pague. Cargo por servicio bajo, mostrado antes de pagar." },
       // GO-ES-SM

@@ -937,7 +937,7 @@ const App = () => (
               logo={straightTalkLogo}
               h1="Pay Your Straight Talk Bill Online"
               title="Pay Your Straight Talk Bill Online | CellPay"
-              description="Pay your Straight Talk bill online. No login. Pay for anyone. Low service fee shown before you pay."
+              description="Add airtime or pay your Straight Talk bill online. Just the phone number, no login. Pay for yourself or anyone."
             />
           }
         />
@@ -952,7 +952,7 @@ const App = () => (
               logo={straightTalkLogo}
               h1="Pay Your Straight Talk Bill Online"
               title="Pay Your Straight Talk Bill Online | CellPay"
-              description="Pay your Straight Talk bill online. No login. Pay for anyone. Low service fee shown before you pay."
+              description="Add airtime or pay your Straight Talk bill online. Just the phone number, no login. Pay for yourself or anyone."
             />
           }
         />
