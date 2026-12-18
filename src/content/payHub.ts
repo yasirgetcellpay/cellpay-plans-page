@@ -112,10 +112,10 @@ export const HUB_PAGES: Record<HubLang, HubPage> = {
     lang: "en",
     path: HUB_PATHS.en,
     altPath: HUB_PATHS.es,
-    title: "Pay Your Phone Bill in 1 Minute | CellPay",
+    title: "Pay Phone Bill Online in Minutes | CellPay",
     description:
-      "Pay your Boost, Metro, Cricket, Simple, T-Mobile or AT&T bill with just the number. No account. Card, Cash App, Pay by Bank and more.",
-    h1: "Pay your Boost, Metro, Cricket or Simple bill in 1 minute",
+      "Pay cell phone bill online for Boost, Metro, Cricket, Simple, T-Mobile or AT&T with just the number. No account. Card, Cash App, Pay by Bank and more.",
+    h1: "Pay your Boost, Metro, Cricket or Simple phone bill online",
     intro: "All you need is the 10-digit number. No account and no carrier password.",
     phoneLabel: "Phone number",
     phoneHelp: "Type the number and pick your carrier.",
