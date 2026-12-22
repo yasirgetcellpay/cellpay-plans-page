@@ -1145,14 +1145,14 @@ const Checkout = () => {
       if (fpPromiseRef.current) return fpPromiseRef.current;
       fpPromiseRef.current = (async () => {
         try {
-          const FingerprintJS = await (new Function(
-            "return import('https://fpjscdn.net/v3/4zITUeuShmfN065uFVho')"
-          )() as Promise<{ load: () => Promise<{ get: () => Promise<{ visitorId: string; requestId?: string }> }> }>);
-          const fp = await FingerprintJS.load();
+          const Fingerprint = await (new Function(
+            "return import('https://fpjscdn.net/v4/4zITUeuShmfN065uFVho')"
+          )() as Promise<{ start: () => { get: () => Promise<{ visitor_id?: string; event_id?: string }> } }>);
+          const fp = Fingerprint.start();
           const result = await fp.get();
           browserInfoRef.current = JSON.stringify({
-            visitorId: result.visitorId,
-            requestId: result.requestId || "",
+            visitorId: result.visitor_id || "",
+            requestId: result.event_id || "",
             ...getClientProps(),
           });
         } catch (err) {
