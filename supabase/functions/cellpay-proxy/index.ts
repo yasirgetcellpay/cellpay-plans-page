@@ -590,6 +590,7 @@ type GuardCode =
   | "invalid_endpoint"
   | "retired"
   | "not_allowed"
+  | "not_allowlisted"
   | "origin_missing"
   | "origin_not_allowed";
 
@@ -598,6 +599,7 @@ const GUARD_MESSAGES: Record<GuardCode, string> = {
   invalid_endpoint: "This request is not allowed.",
   retired: "This service is not available online. Please contact support@getcellpay.com.",
   not_allowed: "This request is not allowed.",
+  not_allowlisted: "This request is not allowed.",
   origin_missing: "This request is not allowed.",
   origin_not_allowed: "This request is not allowed.",
 };
@@ -1192,6 +1194,64 @@ function guardRefusal(
 }
 
 const GUARD_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
+
+// [SEC-PROXY-HARDEN-1231] Strict allowlist of forwarded api.cellpay.us routes.
+const ALLOWLIST_SLUG_RE = /^[a-z0-9-]{1,64}$/;
+const ALLOWLIST_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+const ALLOWLIST_SESSION_RE = /^[A-Za-z0-9_-]{1,128}$/;
+
+const ALLOWLIST_STATIC: Record<string, ReadonlySet<string>> = {
+  GET: new Set([
+    "carriers",
+    "payments/checkout-client-config",
+    "users/profile",
+  ]),
+  POST: new Set([
+    "checkout/transaction",
+    "auth/login",
+    "auth/register",
+    "users/login",
+    "users/register",
+    "users/forgot-password",
+    "payments/plaid/link-token",
+    "payments/apple-pay/session",
+    "payments/klarna/session",
+  ]),
+  PATCH: new Set([
+    "users/profile",
+  ]),
+};
+
+function resolveAllowlistedPath(norm: NormalizedEndpoint, upperMethod: string): string | null {
+  const s = norm.segments;
+  const r = norm.rawSegments;
+  const canonical = s.join("/");
+  if (ALLOWLIST_STATIC[upperMethod]?.has(canonical)) return canonical;
+  if (upperMethod === "GET") {
+    if (s.length === 3 && s[0] === "carriers" && s[1] === "view" && ALLOWLIST_SLUG_RE.test(s[2])) {
+      return `carriers/view/${s[2]}`;
+    }
+    if (s.length === 3 && s[0] === "carriers" && ALLOWLIST_SLUG_RE.test(s[1]) && s[2] === "plans") {
+      return `carriers/${s[1]}/plans`;
+    }
+    // Preserve exact case for base62 hashids and Pockyt session IDs
+    if (s.length === 3 && s[0] === "transactions" && s[1] === "view" && ALLOWLIST_ID_RE.test(r[2])) {
+      return `transactions/view/${r[2]}`;
+    }
+    if (s.length === 5 && s[0] === "payments" && s[1] === "pockyt" && s[2] === "session" && s[4] === "status" && ALLOWLIST_SESSION_RE.test(r[3])) {
+      return `payments/pockyt/session/${r[3]}/status`;
+    }
+  }
+  if (upperMethod === "POST") {
+    if (s.length === 3 && s[0] === "carriers" && s[1] === "verify-phone" && ALLOWLIST_SLUG_RE.test(s[2])) {
+      return `carriers/verify-phone/${s[2]}`;
+    }
+    if (s.length === 3 && s[0] === "carriers" && s[1] === "validate" && ALLOWLIST_SLUG_RE.test(s[2])) {
+      return `carriers/validate/${s[2]}`;
+    }
+  }
+  return null;
+}
 
 // ---------------------------------------------------------------------------
 // [SEC-1] Order history needs a verified login (QA account audit, Oct 4 2026, finding 1).
@@ -3057,12 +3117,15 @@ serve(async (req) => {
     if (typeof endpoint !== "string" || typeof method !== "string" || !GUARD_METHODS.has(method.toUpperCase())) {
       return guardRefusal(corsHeaders, 400, "invalid_request", method, endpoint, guardOrigin);
     }
+    const upperMethod = method.toUpperCase();
+    const norm = normalizeEndpoint(endpoint);
+    const canonicalEndpoint = norm ? norm.segments.join("/") : "";
     // PLAN-RANGES-1016: dry-run plan_guard check for our gates; never forwards, never writes a row.
-    if (endpoint === "plan-guard/check" && method.toUpperCase() === "POST") {
+    if (norm && canonicalEndpoint === "plan-guard/check" && upperMethod === "POST") {
       const pgr = await planGuard(asRecord(payload), pgHeaders(apiKey, apiSecret, callerHost), (body as Record<string, unknown>)?.lang);
       return new Response(JSON.stringify({ ok: pgr.ok, reason: pgr.reason ?? null, message: pgr.message ?? null, source: pgr.source === "none" ? "hub" : pgr.source }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
-    if (endpoint === "plans/ultra-plans" && (method.toUpperCase() === "GET" || method.toUpperCase() === "POST")) { // ULTRA-MDN-1029
+    if (norm && canonicalEndpoint === "plans/ultra-plans" && (upperMethod === "GET" || upperMethod === "POST")) { // ULTRA-MDN-1029
       const um = String(asRecord(payload).mdn ?? (body as Record<string, unknown>)?.mdn ?? "").trim(); // ULTRA-MDN-1029
       if (!/^\d{10}$/.test(um)) return new Response(JSON.stringify({ success: false, code: "BAD_MDN" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }); // ULTRA-MDN-1029
       const ur = await ultraMdnFetch(um, pgHeaders(apiKey, apiSecret, callerHost)); // ULTRA-MDN-1029
@@ -3071,32 +3134,31 @@ serve(async (req) => {
     } // ULTRA-MDN-1029
     // [autopay AP-1] The single restored route (exact endpoint + method). Anything else under autopay/*,
     // and transactions/last, still falls through to the 1a "retired" 403 below.
-    if (AP1_ROUTE_ENABLED && endpoint === AP1_ENDPOINT && method === "POST") {
+    if (AP1_ROUTE_ENABLED && norm && canonicalEndpoint === AP1_ENDPOINT && upperMethod === "POST") {
       return await ap1HandleUnsubscribe(req, asRecord(body), corsHeaders, apiKey, apiSecret);
     }
     if (isRetiredEndpoint(endpoint)) {
-      return guardRefusal(corsHeaders, 403, "retired", method, endpoint, guardOrigin);
+      return guardRefusal(corsHeaders, 403, "retired", upperMethod, endpoint, guardOrigin);
     }
-    if (!normalizeEndpoint(endpoint)) {
-      return guardRefusal(corsHeaders, 403, "invalid_endpoint", method, endpoint, guardOrigin);
+    if (!norm) {
+      return guardRefusal(corsHeaders, 403, "invalid_endpoint", upperMethod, endpoint, guardOrigin);
     }
     // [fix C / plaid v2] payments/plaid/exchange-token is server-to-server only (plaidV2Action); never forwarded for a browser.
-    if (normalizeEndpoint(endpoint)?.segments.join("/") === "payments/plaid/exchange-token") {
-      return guardRefusal(corsHeaders, 403, "not_allowed", method, endpoint, guardOrigin);
+    if (canonicalEndpoint === "payments/plaid/exchange-token") {
+      return guardRefusal(corsHeaders, 403, "not_allowed", upperMethod, endpoint, guardOrigin);
     }
     // [plaid v2] Pay by Bank steps 1-2 exist only as these two proxy actions (POST); nothing else under plaid-v2/ is served.
-    const plaidV2Path = normalizeEndpoint(endpoint)?.segments.join("/") ?? "";
-    if (plaidV2Path === "plaid-v2" || plaidV2Path.startsWith("plaid-v2/")) {
-      if ((plaidV2Path === PLAID_V2_LINK || plaidV2Path === PLAID_V2_EXCHANGE) && method.toUpperCase() === "POST") {
-        return await plaidV2Action(plaidV2Path, asRecord(body), corsHeaders, apiKey, apiSecret, guardOrigin);
+    if (canonicalEndpoint === "plaid-v2" || canonicalEndpoint.startsWith("plaid-v2/")) {
+      if ((canonicalEndpoint === PLAID_V2_LINK || canonicalEndpoint === PLAID_V2_EXCHANGE) && upperMethod === "POST") {
+        return await plaidV2Action(canonicalEndpoint, asRecord(body), corsHeaders, apiKey, apiSecret, guardOrigin);
       }
-      return guardRefusal(corsHeaders, 403, "not_allowed", method, endpoint, guardOrigin);
+      return guardRefusal(corsHeaders, 403, "not_allowed", upperMethod, endpoint, guardOrigin);
     }
 
     // [SEC-1] transactions/orders family: the order list needs a verified login, the receipt passes, everything else is refused.
-    const secRoute = sec1Route(endpoint, method);
+    const secRoute = sec1Route(endpoint, upperMethod);
     if (secRoute === "refuse") {
-      return guardRefusal(corsHeaders, 403, "not_allowed", method, endpoint, guardOrigin);
+      return guardRefusal(corsHeaders, 403, "not_allowed", upperMethod, endpoint, guardOrigin);
     }
     if (secRoute === "list") {
       return await sec1HandleList(req, asRecord(body), corsHeaders, apiKey, apiSecret);
@@ -3106,7 +3168,6 @@ serve(async (req) => {
     const cellpayDomain = resolveCellpayDomain(callerHost);
     console.log(`[cellpay-proxy] callerHost="${callerHost}" -> X-Cellpay-Domain="${cellpayDomain}" (endpoint=${endpoint})`);
 
-    const url = `${API_BASE}/${endpoint}`;
     const headers: Record<string, string> = {
       "X-Api-Key": apiKey,
       "X-Api-Secret": apiSecret,
@@ -3119,28 +3180,33 @@ serve(async (req) => {
       headers["Authorization"] = `Bearer ${bearerToken}`;
     }
 
+    // [PAYPAL-1008] PayPal create-order / capture-order: guards + order log (paypalAction above). Same CellPay URL and headers.
+    if (upperMethod === "POST" && (canonicalEndpoint === PP_CREATE || canonicalEndpoint === PP_CAPTURE)) {
+      return await paypalAction(canonicalEndpoint, asRecord(body), `${API_BASE}/${canonicalEndpoint}`, headers, corsHeaders, callerHost, req.headers.get("user-agent"), guardOrigin);
+    }
+
+    const upstreamPath = resolveAllowlistedPath(norm, upperMethod);
+    if (!upstreamPath) {
+      return guardRefusal(corsHeaders, 404, "not_allowlisted", upperMethod, endpoint, guardOrigin);
+    }
+    const url = `${API_BASE}/${upstreamPath}`;
+
     const fetchOptions: RequestInit = {
-      method,
+      method: upperMethod,
       headers,
     };
 
-    if (method !== "GET" && payload) {
+    if (upperMethod !== "GET" && payload) {
       fetchOptions.body = JSON.stringify(payload);
     }
 
-    // [PAYPAL-1008] PayPal create-order / capture-order: guards + order log (paypalAction above). Same CellPay URL and headers.
-    const ppPath = normalizeEndpoint(endpoint)?.segments.join("/") ?? "";
-    if (method.toUpperCase() === "POST" && (ppPath === PP_CREATE || ppPath === PP_CAPTURE) && endpoint === ppPath) {
-      return await paypalAction(ppPath, asRecord(body), url, headers, corsHeaders, callerHost, req.headers.get("user-agent"), guardOrigin);
-    }
-
-    if (method.toUpperCase() === "POST" && ppPath === "payments/klarna/session") { // KLARNA-MIN25-1017
+    if (upperMethod === "POST" && canonicalEndpoint === "payments/klarna/session") { // KLARNA-MIN25-1017
       const kp = asRecord(payload); // KLARNA-MIN25-1017
       const kmr = klarnaMinRefusal(kp.amount ?? kp.total, body.lang); // KLARNA-MIN25-1017
       if (kmr) { recordGuardEvent({ code: "klarna_min_session", method: "POST", endpoint_shape: "payments/klarna/session", origin_host: originHost(guardOrigin), has_origin: guardOrigin !== null }); logKlarnaSession("refused_min_total", 200, kp.amount ?? kp.total, guardOrigin, body); return new Response(JSON.stringify(kmr), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }); } // KLARNA-MIN25-1017 // KLARNA-LOG-1017
     } // KLARNA-MIN25-1017
-    const isKlarnaSession = method.toUpperCase() === "POST" && ppPath === "payments/klarna/session"; // KLARNA-LOG-1017
-    const shouldLogTransaction = endpoint === "checkout/transaction" && method === "POST";
+    const isKlarnaSession = upperMethod === "POST" && canonicalEndpoint === "payments/klarna/session"; // KLARNA-LOG-1017
+    const shouldLogTransaction = canonicalEndpoint === "checkout/transaction" && upperMethod === "POST";
     const payloadRecord = asRecord(payload);
     // [FRAUD-MULTIBLOCK-1012] cp_dev is site-only: read and removed here so CellPay never sees it (body rebuilt).
     const cpDev = asRecord(payloadRecord.cp_dev);
@@ -3739,8 +3805,8 @@ serve(async (req) => {
 
     // Pockyt Cash App session status polling — finalize the pending log when
     // the hosted flow reports a terminal state.
-    const pockytStatusMatch = endpoint.match(/^payments\/pockyt\/session\/[^/]+\/status$/);
-    if (pockytStatusMatch && method === "GET") {
+    const pockytStatusMatch = canonicalEndpoint.match(/^payments\/pockyt\/session\/[^/]+\/status$/);
+    if (pockytStatusMatch && upperMethod === "GET") {
       const logId = text(payloadRecord.pending_log_id);
       if (logId) {
         const result = unwrapTransactionResult(wrapped);
